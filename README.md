@@ -72,23 +72,6 @@ Deploys to Vercel. Add the two environment variables above in the Vercel project
 
 ### Engineering showcase rollout
 
-The homepage is prerendered during the production build. A content change in
-Supabase becomes visible when Vercel builds the site again.
-
-1. Review [the showcase migration](supabase/migrations/20261212000001_engineering_showcase.sql)
-   in a staging Supabase project. Check that the project order, case studies,
-   experience entries, and links match the intended public content.
-2. Point a Vercel preview at staging using the two public CMS environment
-   variables above. Verify the homepage, résumé PDF, social image, and sitemap.
-3. With production approval, export the affected public rows for rollback and
-   use `supabase db push --dry-run` against the intended project to review pending
-   migrations. Apply the approved migration through the project's Supabase
-   migration workflow so it is recorded in migration history.
-4. Merge through the approved PR and let Vercel build against the migrated
-   production CMS. Verify the rendered hero, project order, résumé, and canonical
-   URLs on `www.diptokarmakar.me`.
-
-If rollback is needed, restore the previous deployment in Vercel and restore the
-affected CMS rows from the export through a reviewed compensating migration.
-The earlier application can read the schema with the two additional project
-columns.
+The homepage and Recruiter View read the CMS at build time. See the
+[release procedure](docs/showcase-release.md) for staging, affected-record
+backup, verification, recovery, and rollback.

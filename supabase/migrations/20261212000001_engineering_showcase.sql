@@ -24,7 +24,7 @@ insert into public.about_content (id, heading, body, capabilities)
 values (
   1,
   'About me',
-  'Over more than a decade in software, I’ve built industrial desktop tools, real-time interfaces, and backend APIs. My deepest commercial experience is in frontend architecture with React and TypeScript. At Kiwibot, Chosenmasters, and Anansi Skills I also built or integrated backend services. I use independent projects to explore Rust, Go, and how to put language models to work inside predictable software.',
+  'I’ve built industrial desktop tools, real-time interfaces, and backend APIs. My deepest commercial experience is in frontend architecture with React and TypeScript. At Kiwibot, Chosenmasters, and Anansi Skills I also built or integrated backend services. I use independent projects to explore Rust, Go, and how to put language models to work inside predictable software.',
   $$[
     {"label": "Architecture and modernization", "items": ["Commercial · Nx micro-frontends at Kiwibot and a shared React component library at ProptechCore."]},
     {"label": "Backend and API design", "items": ["Commercial · FastAPI and PostgreSQL at Kiwibot, Node.js authentication at Chosenmasters, and Django REST APIs at Anansi Skills.", "Independent · Expense APIs and data modeling for Spendrift."]},
