@@ -46,7 +46,9 @@ test.describe("smoke", () => {
     const nav = page.getByRole("navigation", { name: /primary navigation/i })
 
     // Desktop nav links visible at default viewport
-    await expect(nav.getByRole("link", { name: "Work" })).toBeVisible()
+    await expect(
+      nav.getByRole("link", { name: "Work", exact: true })
+    ).toBeVisible()
     await expect(nav.getByRole("link", { name: "About" })).toBeVisible()
     await expect(nav.getByRole("link", { name: "Contact" })).toBeVisible()
 

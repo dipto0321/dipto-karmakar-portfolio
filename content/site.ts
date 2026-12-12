@@ -1,5 +1,7 @@
 import type { SiteConfig } from "@/types/site"
 
+export const servicesPath = "/work-with-me"
+
 export const siteConfig: SiteConfig = {
   name: "Dipto Karmakar",
   title: "Senior Software Engineer",

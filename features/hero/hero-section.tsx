@@ -2,7 +2,7 @@ import { ArrowUpRight, FileText, Mail } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 
-import { professionalProfile, siteConfig } from "@/content/site"
+import { professionalProfile, servicesPath, siteConfig } from "@/content/site"
 import { getHeroContent } from "@/lib/supabase/queries/hero-content"
 
 export async function HeroSection() {
@@ -39,8 +39,15 @@ export async function HeroSection() {
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-2 text-sm font-medium sm:gap-3">
             <Link
-              href={professionalProfile.recruiterPath}
+              href={servicesPath}
               className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-3 text-primary-foreground transition-colors hover:bg-primary/85 motion-reduce:transition-none"
+            >
+              Work with me
+              <ArrowUpRight className="size-4" aria-hidden="true" />
+            </Link>
+            <Link
+              href={professionalProfile.recruiterPath}
+              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-3 hover:border-accent-cyan/45"
             >
               Recruiter view{" "}
               <ArrowUpRight className="size-4" aria-hidden="true" />

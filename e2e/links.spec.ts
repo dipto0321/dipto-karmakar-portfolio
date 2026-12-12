@@ -79,10 +79,9 @@ test.describe("links", () => {
   }) => {
     const nav = page.getByRole("navigation", { name: /primary navigation/i })
 
-    await expect(nav.getByRole("link", { name: "Work" })).toHaveAttribute(
-      "href",
-      "#work"
-    )
+    await expect(
+      nav.getByRole("link", { name: "Work", exact: true })
+    ).toHaveAttribute("href", "#work")
     await expect(nav.getByRole("link", { name: "About" })).toHaveAttribute(
       "href",
       "#about"
