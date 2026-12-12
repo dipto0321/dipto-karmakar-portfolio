@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test"
 
+import { siteConfig } from "../content/site"
+
 test.describe("links", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/")
@@ -9,11 +11,17 @@ test.describe("links", () => {
     page,
   }) => {
     const link = page.getByRole("link", { name: /view resume/i })
-    await expect(link).toHaveAttribute("href", "/dipto-karmakar-resume.pdf")
+    await expect(link).toHaveAttribute("href", siteConfig.resumePath)
     await expect(link).toHaveAttribute("target", "_blank")
 
-    const response = await page.request.get("/dipto-karmakar-resume.pdf")
+    const response = await page.request.get(siteConfig.resumePath)
     expect(response.status()).toBe(200)
+    expect(response.headers()["content-type"]).toContain("application/pdf")
+    const legacy = await page.request.get("/dipto-karmakar-resume.pdf", {
+      maxRedirects: 0,
+    })
+    expect(legacy.status()).toBe(308)
+    expect(legacy.headers()["location"]).toBe(siteConfig.resumePath)
   })
 
   test("hero email link uses mailto: and targets the correct address", async ({
@@ -85,7 +93,9 @@ test.describe("links", () => {
     )
   })
 
-  test("project cards link out in a new tab with real URLs", async ({ page }) => {
+  test("project cards link out in a new tab with real URLs", async ({
+    page,
+  }) => {
     const workSection = page.getByRole("region", { name: /selected work/i })
     // Wait for at least one project to render (Suspense + streaming may delay content)
     await expect(
@@ -99,7 +109,7 @@ test.describe("links", () => {
     for (let i = 0; i < count; i++) {
       const href = await projectLinks.nth(i).getAttribute("href")
       const target = await projectLinks.nth(i).getAttribute("target")
-      expect(href).not.toBe("#")
+      expect(href).toMatch(/^https:\/\//)
       expect(target).toBe("_blank")
     }
   })

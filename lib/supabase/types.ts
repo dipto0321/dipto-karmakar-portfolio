@@ -1,3 +1,5 @@
+import type { CaseStudySection } from "@/types/project"
+
 /**
  * Database row types for the portfolio Supabase schema.
  * Auto-update this file after running `supabase gen types typescript`.
@@ -51,8 +53,7 @@
  */
 
 export type QueryResult<T> =
-  | { data: T; error: null }
-  | { data: null; error: string }
+  { data: T; error: null } | { data: null; error: string }
 
 export interface DbProjectLink {
   label: string
@@ -69,6 +70,8 @@ export interface DbProject {
   featured: boolean
   sort_order: number
   created_at: string
+  status?: string | null
+  case_study?: CaseStudySection[]
 }
 
 export interface DbImpactStat {

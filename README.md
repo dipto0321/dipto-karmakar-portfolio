@@ -45,7 +45,7 @@ pnpm format     # prettier --write
 
 ```text
 app/              # routes, layout, metadata, OG image, sitemap, robots
-features/         # page sections — hero, impact, projects, experience, contact
+features/         # homepage sections — hero, projects, experience, contact
 components/       # layout/, motion/, shared/, ui/ (shadcn)
 content/          # static site config (site.ts) — not for CMS-managed content
 lib/supabase/     # anon client + query functions per table
@@ -61,7 +61,7 @@ types/            # shared TypeScript types
 
 ## CI
 
-GitHub Actions runs **typecheck → lint → build** on every push and PR to `main`.
+GitHub Actions runs **typecheck → lint → build** on pushes and pull requests to `main`, and Playwright on pull requests.
 A **Lighthouse CI** job runs on PRs and enforces accessibility ≥ 90 and SEO ≥ 90.
 
 Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` as repository secrets before the first CI run.
@@ -69,3 +69,9 @@ Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` as rep
 ## Deploy
 
 Deploys to Vercel. Add the two environment variables above in the Vercel project settings.
+
+### Engineering showcase rollout
+
+The homepage and Recruiter View read the CMS at build time. See the
+[release procedure](docs/showcase-release.md) for staging, affected-record
+backup, verification, recovery, and rollback.

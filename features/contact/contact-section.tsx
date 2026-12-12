@@ -1,17 +1,17 @@
-import { ArrowUpRight, Mail, MapPin } from "lucide-react"
+import { ArrowUpRight, FileText, Mail, MapPin } from "lucide-react"
 
 import { Reveal } from "@/components/shared/reveal"
 import { GithubIcon, LinkedinIcon } from "@/components/shared/social-icons"
-import { siteConfig } from "@/content/site"
+import { professionalProfile, siteConfig } from "@/content/site"
 
 const email = siteConfig.contact.email.replace("mailto:", "")
 
 const channels = [
   {
-    label: "Email",
-    value: email,
-    href: siteConfig.contact.email,
-    icon: Mail,
+    label: "Résumé",
+    value: "Career history and skills · PDF",
+    href: siteConfig.resumePath,
+    icon: FileText,
   },
   {
     label: "GitHub",
@@ -37,32 +37,18 @@ export function ContactSection() {
       className="bg-dot-grid relative border-t border-border"
     >
       <div className="mx-auto max-w-6xl px-6 py-20 md:py-32 lg:px-8">
-        <p className="font-mono text-xs tracking-widest text-muted-foreground">
-          {"// contact"}
-        </p>
-
-        <div className="mt-6 grid gap-12 lg:grid-cols-12 lg:gap-16">
-          <Reveal className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary/60 px-3 py-1 font-mono text-xs text-muted-foreground">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-pulse-soft absolute inline-flex h-full w-full rounded-full bg-accent-cyan" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-accent-cyan" />
-              </span>
-              {siteConfig.availability}
-            </div>
-
-            <h2 className="mt-6 font-heading text-4xl leading-[1.05] font-semibold tracking-tight text-balance text-foreground md:text-6xl">
-              Let&apos;s build something
-              <br />
-              <span className="text-accent-cyan">worth shipping.</span>
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16">
+          <Reveal className="min-w-0 lg:col-span-7">
+            <h2 className="font-heading text-4xl font-semibold tracking-tight text-balance md:text-5xl">
+              Availability and contact
             </h2>
-
-            <p className="mt-5 max-w-lg text-sm leading-relaxed text-pretty text-muted-foreground md:text-base">
-              Open to senior and lead engineering roles, and to interesting
-              full-stack or AI problems. Looking for a long-term full-stack
-              role — fully remote, or on-site with relocation to any country
-              (preferred). The fastest way to reach me is email — I read
-              everything.
+            <p className="mt-5 max-w-lg leading-relaxed text-pretty text-muted-foreground">
+              {professionalProfile.availability}
+            </p>
+            <p className="mt-3 max-w-lg leading-relaxed text-pretty text-muted-foreground">
+              I’m interested in software, full-stack, backend, and product
+              engineering roles, including AI-native and forward deployed
+              engineering opportunities.
             </p>
 
             <a
@@ -75,7 +61,7 @@ export function ContactSection() {
             </a>
           </Reveal>
 
-          <Reveal delay={120} className="lg:col-span-5">
+          <Reveal delay={120} className="min-w-0 lg:col-span-5">
             <ul className="overflow-hidden rounded-lg border border-border">
               {channels.map((c) => (
                 <li
@@ -84,14 +70,14 @@ export function ContactSection() {
                 >
                   <a
                     href={c.href}
-                    target={c.href.startsWith("http") ? "_blank" : undefined}
-                    rel={
-                      c.href.startsWith("http") ? "noreferrer" : undefined
-                    }
-                    aria-label={`${c.label}${c.href.startsWith("http") ? " (opens in new tab)" : ""}`}
-                    className="group flex items-center gap-4 bg-card px-5 py-4 transition-colors hover:bg-secondary/60"
+                    target={"_blank"}
+                    rel="noreferrer"
+                    className="group flex items-center gap-4 bg-card px-5 py-4 transition-colors hover:bg-secondary/60 focus-visible:outline-offset-[-3px]"
                   >
-                    <c.icon className="h-4 w-4 text-accent-cyan" />
+                    <c.icon
+                      className="h-4 w-4 text-accent-cyan"
+                      aria-hidden="true"
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="font-mono text-[11px] tracking-widest text-muted-foreground uppercase">
                         {c.label}
@@ -99,8 +85,12 @@ export function ContactSection() {
                       <p className="truncate text-sm text-foreground">
                         {c.value}
                       </p>
+                      <span className="sr-only"> (opens in new tab)</span>
                     </div>
-                    <ArrowUpRight className="h-4 w-4 text-muted-foreground transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
+                    <ArrowUpRight
+                      aria-hidden="true"
+                      className="h-4 w-4 text-muted-foreground transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
+                    />
                   </a>
                 </li>
               ))}
@@ -108,8 +98,7 @@ export function ContactSection() {
 
             <div className="mt-4 flex items-center gap-2 px-1 font-mono text-xs text-muted-foreground">
               <MapPin className="h-3.5 w-3.5 text-accent-cyan" />
-              {siteConfig.locationShort} · {siteConfig.timezone} · remote or
-              relocation
+              {siteConfig.locationShort} · {siteConfig.timezone}
             </div>
           </Reveal>
         </div>

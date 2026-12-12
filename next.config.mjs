@@ -5,7 +5,10 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=()",
+  },
   {
     key: "Content-Security-Policy",
     value: [
@@ -21,6 +24,15 @@ const securityHeaders = [
 ]
 
 const nextConfig = {
+  async redirects() {
+    return [
+      {
+        source: "/dipto-karmakar-resume.pdf",
+        destination: "/Dipto_Karmakar_software.pdf",
+        permanent: true,
+      },
+    ]
+  },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }]
   },

@@ -2,7 +2,6 @@ import { ImageResponse } from "next/og"
 
 import { siteConfig } from "@/content/site"
 
-export const runtime = "edge"
 export const alt = `${siteConfig.name} — ${siteConfig.title}`
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
@@ -129,12 +128,12 @@ export default function OgImage() {
         style={{
           margin: 0,
           fontSize: 16,
-          color: "#64748b",
+          color: "#a0aec0",
           letterSpacing: "0.04em",
           fontWeight: 400,
         }}
       >
-        React · TypeScript · Next.js · Node.js · Real-time systems
+        Software modernization · Backend APIs · Real-time products
       </p>
     </div>,
     { ...size }
