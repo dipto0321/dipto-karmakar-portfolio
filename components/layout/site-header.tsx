@@ -3,7 +3,7 @@
 import { ArrowUpRight, Menu, X } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { professionalProfile } from "@/content/site"
+import { professionalProfile, servicesPath } from "@/content/site"
 import { useEffect, useRef, useState } from "react"
 
 const links = [
@@ -66,12 +66,21 @@ export function SiteHeader() {
             <li key={link.href}>
               <a
                 href={pathname === "/" ? link.href : `/${link.href}`}
-                className="rounded-md px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground"
+                className="inline-flex rounded-md px-2 py-1.5 font-mono text-xs whitespace-nowrap text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground lg:px-3"
               >
                 {link.label}
               </a>
             </li>
           ))}
+          <li>
+            <Link
+              href={servicesPath}
+              aria-current={pathname === servicesPath ? "page" : undefined}
+              className="inline-flex rounded-md px-2 py-1.5 font-mono text-xs whitespace-nowrap text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground aria-[current=page]:text-accent-cyan lg:px-3"
+            >
+              Work with me
+            </Link>
+          </li>
         </ul>
 
         <div className="flex items-center gap-2">
@@ -82,7 +91,7 @@ export function SiteHeader() {
                 ? "page"
                 : undefined
             }
-            className="group hidden items-center gap-1.5 rounded-md border border-border bg-secondary/60 px-3 py-1.5 font-mono text-xs text-foreground transition-colors hover:border-accent-cyan/50 hover:bg-secondary md:inline-flex"
+            className="group hidden items-center gap-1.5 rounded-md border border-border bg-secondary/60 px-3 py-1.5 font-mono text-xs whitespace-nowrap text-foreground transition-colors hover:border-accent-cyan/50 hover:bg-secondary md:inline-flex"
           >
             Recruiter view
             <ArrowUpRight className="h-3.5 w-3.5 text-accent-cyan transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -114,10 +123,7 @@ export function SiteHeader() {
       >
         <ul className="flex list-none flex-col px-6 py-4">
           {links.map((link) => (
-            <li
-              key={link.href}
-              className="border-b border-border last:border-b-0"
-            >
+            <li key={link.href} className="border-b border-border">
               <a
                 href={pathname === "/" ? link.href : `/${link.href}`}
                 onClick={() => setOpen(false)}
@@ -127,6 +133,16 @@ export function SiteHeader() {
               </a>
             </li>
           ))}
+          <li>
+            <Link
+              href={servicesPath}
+              aria-current={pathname === servicesPath ? "page" : undefined}
+              onClick={() => setOpen(false)}
+              className="block py-3 font-mono text-sm text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-accent-cyan"
+            >
+              Work with me
+            </Link>
+          </li>
         </ul>
         <div className="px-6 pb-4">
           <Link

@@ -1,8 +1,9 @@
 import { ArrowUpRight, FileText, Mail, MapPin } from "lucide-react"
+import Link from "next/link"
 
 import { Reveal } from "@/components/shared/reveal"
 import { GithubIcon, LinkedinIcon } from "@/components/shared/social-icons"
-import { professionalProfile, siteConfig } from "@/content/site"
+import { professionalProfile, servicesPath, siteConfig } from "@/content/site"
 
 const email = siteConfig.contact.email.replace("mailto:", "")
 
@@ -59,6 +60,12 @@ export function ContactSection() {
               {email}
               <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </a>
+            <Link
+              href={servicesPath}
+              className="mt-3 flex min-h-11 w-fit items-center text-sm font-medium text-accent-cyan underline underline-offset-4"
+            >
+              Explore my engineering services
+            </Link>
           </Reveal>
 
           <Reveal delay={120} className="min-w-0 lg:col-span-5">
