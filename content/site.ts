@@ -27,7 +27,7 @@ export const siteConfig: SiteConfig = {
     "API design",
     "Real-time integrations",
   ],
-  resumePath: "/dipto-karmakar-resume.pdf",
+  resumePath: "/Dipto_Karmakar_software.pdf",
   avatarPath: "/avatar.jpg",
   contact: {
     email: "mailto:diptokmk47@gmail.com",
@@ -35,4 +35,14 @@ export const siteConfig: SiteConfig = {
     linkedin: "https://www.linkedin.com/in/dipto-karmakar/",
     github: "https://github.com/dipto0321",
   },
+}
+
+export const professionalProfile = {
+  identity: "Engineer. Builder. Explorer.",
+  availability:
+    "Open to permanent roles, long-term contracts, and part-time engagements. Based in Dhaka (UTC+6), open to worldwide remote work and international relocation with visa sponsorship.",
+  overlap: "Fully flexible for European business hours.",
+  recruiterPath: "/recruiter",
+  recruiterDescription:
+    "A concise professional overview of Dipto Karmakar, with selected commercial experience, engineering projects, availability, and contact details.",
 }

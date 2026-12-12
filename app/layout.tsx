@@ -70,36 +70,6 @@ export default function RootLayout({
       className={cn("dark antialiased", fontSans.variable, fontMono.variable)}
     >
       <body className="min-h-screen overflow-x-hidden bg-background font-sans text-foreground">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "ProfilePage",
-              url: siteConfig.siteUrl,
-              mainEntity: {
-                "@type": "Person",
-                "@id": `${siteConfig.siteUrl}/#person`,
-                name: siteConfig.name,
-                jobTitle: siteConfig.title,
-                url: siteConfig.siteUrl,
-                email: siteConfig.contact.email.replace("mailto:", ""),
-                image: new URL(siteConfig.avatarPath, siteConfig.siteUrl).href,
-                address: {
-                  "@type": "PostalAddress",
-                  addressLocality: "Dhaka",
-                  addressCountry: "BD",
-                },
-                description: siteConfig.summary,
-                sameAs: [
-                  siteConfig.contact.linkedin,
-                  siteConfig.contact.github,
-                ],
-                knowsAbout: siteConfig.keywords,
-              },
-            }),
-          }}
-        />
         <a
           href="#top"
           className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-4 focus-visible:left-4 focus-visible:z-200 focus-visible:rounded-md focus-visible:bg-background focus-visible:px-4 focus-visible:py-2 focus-visible:font-mono focus-visible:text-sm focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"

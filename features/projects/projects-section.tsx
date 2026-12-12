@@ -1,18 +1,30 @@
 import { ArrowUpRight } from "lucide-react"
 
 import { SectionError } from "@/components/shared/section-error"
+import { cn } from "@/lib/utils"
 import { getProjects } from "@/lib/supabase/queries/projects"
 import type { Project } from "@/types/project"
 
 function ProjectCard({ project }: Readonly<{ project: Project }>) {
   return (
-    <article className="flex h-full flex-col rounded-xl border border-border bg-card/65 p-5 sm:p-7">
+    <article
+      id={`project-${project.id}`}
+      className={cn(
+        "flex h-full scroll-mt-24 flex-col rounded-lg border border-border bg-card p-5 sm:p-7",
+        project.featured && "border-t-2 border-t-accent-cyan/55 md:p-9"
+      )}
+    >
       {project.status && (
         <p className="mb-3 font-mono text-xs text-accent-cyan">
           {project.status}
         </p>
       )}
-      <h3 className="font-heading text-2xl font-semibold tracking-tight">
+      <h3
+        className={cn(
+          "font-heading text-2xl font-semibold tracking-tight",
+          project.featured && "md:text-4xl"
+        )}
+      >
         {project.title}
       </h3>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pretty text-muted-foreground sm:text-base">

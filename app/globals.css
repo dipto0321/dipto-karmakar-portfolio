@@ -151,3 +151,39 @@
 ::-webkit-scrollbar-thumb:hover {
   background: oklch(1 0 0 / 24%);
 }
+
+@media (scripting: none) {
+  .engineering-evidence-filters {
+    display: none;
+  }
+}
+
+@media print {
+  body:has(.recruiter-sheet) {
+    background: #fff;
+    color: #000;
+    overflow: visible;
+  }
+  body:has(.recruiter-sheet) > :is(header, footer, .sr-only) {
+    display: none;
+  }
+  .recruiter-sheet {
+    --foreground: #000;
+    --muted-foreground: #333;
+    --accent-cyan: #000;
+    --border: #bbb;
+    --primary: transparent;
+    --primary-foreground: #000;
+    padding: 0;
+    max-width: none;
+    color-scheme: light;
+  }
+  .recruiter-sheet :is(p, li, address) {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .recruiter-sheet :is(h2, h3) {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+}

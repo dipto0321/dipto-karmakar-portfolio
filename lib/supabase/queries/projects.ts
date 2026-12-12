@@ -1,3 +1,5 @@
+import { cache } from "react"
+
 import { supabase } from "@/lib/supabase/client"
 import type { DbProject, QueryResult } from "@/lib/supabase/types"
 import type { Project } from "@/types/project"
@@ -16,7 +18,7 @@ function toProject(row: DbProject): Project {
   }
 }
 
-export async function getProjects(): Promise<QueryResult<Project[]>> {
+export const getProjects = cache(async (): Promise<QueryResult<Project[]>> => {
   if (!supabase) {
     return { data: null, error: "Supabase is not configured." }
   }
@@ -33,4 +35,4 @@ export async function getProjects(): Promise<QueryResult<Project[]>> {
   }
 
   return { data: (data as DbProject[]).map(toProject), error: null }
-}
+})

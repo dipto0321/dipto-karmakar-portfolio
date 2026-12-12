@@ -2,7 +2,7 @@ import { ArrowUpRight, FileText, Mail, MapPin } from "lucide-react"
 
 import { Reveal } from "@/components/shared/reveal"
 import { GithubIcon, LinkedinIcon } from "@/components/shared/social-icons"
-import { siteConfig } from "@/content/site"
+import { professionalProfile, siteConfig } from "@/content/site"
 
 const email = siteConfig.contact.email.replace("mailto:", "")
 
@@ -37,15 +37,13 @@ export function ContactSection() {
       className="bg-dot-grid relative border-t border-border"
     >
       <div className="mx-auto max-w-6xl px-6 py-20 md:py-32 lg:px-8">
-        <div className="grid gap-10 lg:grid-cols-12 lg:gap-16">
-          <Reveal className="lg:col-span-7">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16">
+          <Reveal className="min-w-0 lg:col-span-7">
             <h2 className="font-heading text-4xl font-semibold tracking-tight text-balance md:text-5xl">
               Availability and contact
             </h2>
             <p className="mt-5 max-w-lg leading-relaxed text-pretty text-muted-foreground">
-              I’m open to permanent roles, long-term contracts, and part-time
-              engagements worldwide, with remote work or international
-              relocation with visa sponsorship.
+              {professionalProfile.availability}
             </p>
             <p className="mt-3 max-w-lg leading-relaxed text-pretty text-muted-foreground">
               I’m interested in software, full-stack, backend, and product
@@ -63,7 +61,7 @@ export function ContactSection() {
             </a>
           </Reveal>
 
-          <Reveal delay={120} className="lg:col-span-5">
+          <Reveal delay={120} className="min-w-0 lg:col-span-5">
             <ul className="overflow-hidden rounded-lg border border-border">
               {channels.map((c) => (
                 <li

@@ -1,11 +1,14 @@
 import type { MetadataRoute } from "next"
 
-import { siteConfig } from "@/content/site"
+import { professionalProfile, siteConfig } from "@/content/site"
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     {
       url: siteConfig.siteUrl,
+    },
+    {
+      url: new URL(professionalProfile.recruiterPath, siteConfig.siteUrl).href,
     },
   ]
 }
