@@ -30,7 +30,11 @@ test.describe("keyboard navigation", () => {
     for (let i = 0; i < 8; i++) {
       await page.keyboard.press("Tab")
       const tag = await page.evaluate(
-        () => document.activeElement?.getAttribute("data-testid") ?? document.activeElement?.id ?? document.activeElement?.tagName ?? ""
+        () =>
+          document.activeElement?.getAttribute("data-testid") ??
+          document.activeElement?.id ??
+          document.activeElement?.tagName ??
+          ""
       )
       focusedIds.push(tag)
 
@@ -51,7 +55,9 @@ test.describe("keyboard navigation", () => {
 
     const toggle = page.getByRole("button", { name: /open menu/i })
     await toggle.click()
-    await expect(page.getByRole("button", { name: /close menu/i })).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: /close menu/i })
+    ).toBeVisible()
 
     // Menu is now open — Tab should reach the links inside it
     let foundMenuLink = false
@@ -67,6 +73,22 @@ test.describe("keyboard navigation", () => {
       }
     }
     expect(foundMenuLink).toBe(true)
+  })
+
+  test("Escape closes the mobile menu and restores focus", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.goto("/")
+
+    const toggle = page.getByRole("button", { name: "Open menu" })
+    await toggle.click()
+    await page
+      .locator("#mobile-menu")
+      .getByRole("link", { name: "Experience" })
+      .focus()
+    await page.keyboard.press("Escape")
+
+    await expect(toggle).toBeFocused()
+    await expect(toggle).toHaveAttribute("aria-expanded", "false")
   })
 
   test("closing mobile menu via button removes it from the tab order", async ({

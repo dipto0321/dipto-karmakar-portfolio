@@ -1,17 +1,19 @@
 "use client"
 
 import { ArrowUpRight, Menu, X } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 const links = [
   { label: "Work", href: "#work" },
   { label: "About", href: "#about" },
+  { label: "Experience", href: "#experience" },
   { label: "Contact", href: "#contact" },
 ]
 
 export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
+  const menuButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -20,15 +22,14 @@ export function SiteHeader() {
     return () => window.removeEventListener("scroll", onScroll)
   }, [])
 
-  useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : ""
-    return () => {
-      document.body.style.overflow = ""
-    }
-  }, [open])
-
   return (
     <header
+      onKeyDown={(event) => {
+        if (open && event.key === "Escape") {
+          setOpen(false)
+          menuButton.current?.focus()
+        }
+      }}
       className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
         scrolled || open
           ? "border-b border-border bg-background/80 backdrop-blur-md"
@@ -78,12 +79,13 @@ export function SiteHeader() {
           </a>
 
           <button
+            ref={menuButton}
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             aria-controls="mobile-menu"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-secondary/60 text-foreground transition-colors hover:bg-secondary sm:hidden"
+            className="inline-flex size-11 items-center justify-center rounded-md border border-border bg-secondary/60 text-foreground transition-colors hover:bg-secondary sm:hidden"
           >
             {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -95,7 +97,7 @@ export function SiteHeader() {
         aria-hidden={!open}
         inert={open ? undefined : true}
         className={`overflow-hidden border-t border-border bg-background/95 backdrop-blur-md transition-[max-height] duration-300 ease-out sm:hidden ${
-          open ? "max-h-80" : "max-h-0 border-t-transparent"
+          open ? "max-h-96" : "max-h-0 border-t-transparent"
         }`}
       >
         <ul className="flex list-none flex-col px-6 py-4">

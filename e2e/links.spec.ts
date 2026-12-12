@@ -85,7 +85,9 @@ test.describe("links", () => {
     )
   })
 
-  test("project cards link out in a new tab with real URLs", async ({ page }) => {
+  test("project cards link out in a new tab with real URLs", async ({
+    page,
+  }) => {
     const workSection = page.getByRole("region", { name: /selected work/i })
     // Wait for at least one project to render (Suspense + streaming may delay content)
     await expect(
@@ -99,7 +101,7 @@ test.describe("links", () => {
     for (let i = 0; i < count; i++) {
       const href = await projectLinks.nth(i).getAttribute("href")
       const target = await projectLinks.nth(i).getAttribute("target")
-      expect(href).not.toBe("#")
+      expect(href).toMatch(/^https:\/\//)
       expect(target).toBe("_blank")
     }
   })

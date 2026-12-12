@@ -3,6 +3,11 @@ export interface ProjectLink {
   url: string
 }
 
+export interface CaseStudySection {
+  heading: string
+  body: string
+}
+
 export interface Project {
   id: string
   title: string
@@ -11,5 +16,6 @@ export interface Project {
   architectureHighlights: string[]
   links: ProjectLink[]
   featured: boolean
-  aiAssisted?: boolean
+  status?: string
+  caseStudy: CaseStudySection[]
 }

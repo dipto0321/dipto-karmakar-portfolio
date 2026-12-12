@@ -10,22 +10,15 @@ test.describe("cms content", () => {
     await expect(page.getByText("Unable to load content")).toHaveCount(0)
   })
 
-  test("hero renders correct name and title from CMS", async ({ page }) => {
+  test("hero renders the current professional identity", async ({ page }) => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Dipto Karmakar" })
     ).toBeVisible()
     await expect(
-      page.getByRole("region", { name: /introduction/i }).getByText(
-        /Full-Stack Engineer/i
-      )
+      page
+        .getByRole("region", { name: /introduction/i })
+        .getByText(/Senior Software Engineer/i)
     ).toBeVisible()
-  })
-
-  test("impact stats section renders all four stat items", async ({ page }) => {
-    const statsSection = page.getByRole("region", { name: /impact statistics/i })
-    // Each stat is a <dt> (label) inside a <dl>
-    const labels = statsSection.locator("dt")
-    await expect(labels).toHaveCount(4)
   })
 
   test("projects section has at least one project card from CMS", async ({
@@ -38,8 +31,12 @@ test.describe("cms content", () => {
     ).toBeVisible()
   })
 
-  test("experience timeline has at least one role from CMS", async ({ page }) => {
-    const aboutSection = page.getByRole("region", { name: /about and experience/i })
+  test("experience timeline has at least one role from CMS", async ({
+    page,
+  }) => {
+    const aboutSection = page.getByRole("region", {
+      name: /about and experience/i,
+    })
     // Each role entry has an h3 heading
     await expect(
       aboutSection.getByRole("heading", { level: 3 }).first()

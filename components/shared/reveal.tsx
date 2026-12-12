@@ -14,8 +14,8 @@ type RevealProps = {
 }
 
 /**
- * Scroll-triggered reveal. Quiet rise + fade once the element enters the
- * viewport. Respects prefers-reduced-motion (shows immediately, no transition).
+ * Scroll-triggered movement. Content remains visible before hydration and
+ * while elements enter the viewport.
  */
 export function Reveal({
   children,
@@ -64,7 +64,7 @@ export function Reveal({
       style={{ transitionDelay: visible ? `${delay}ms` : "0ms" }}
       className={cn(
         "transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
-        visible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0",
+        !visible && "motion-safe:translate-y-2",
         className
       )}
     >

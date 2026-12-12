@@ -1,124 +1,113 @@
 import { ArrowUpRight } from "lucide-react"
 
 import { SectionError } from "@/components/shared/section-error"
-import { Reveal } from "@/components/shared/reveal"
 import { getProjects } from "@/lib/supabase/queries/projects"
 import type { Project } from "@/types/project"
 
-function ProjectRow({
-  project,
-  index,
-}: Readonly<{ project: Project; index: string }>) {
-  const href = project.links[0]?.url
-  const isLink = Boolean(href && href !== "#")
-  const metric = project.architectureHighlights[0]
-
-  const inner = (
-    <div className="grid gap-5 px-2 md:grid-cols-12 md:gap-8 md:px-4">
-      <div className="flex items-start gap-4 md:col-span-5">
-        <span className="font-mono text-xs text-muted-foreground/70 tabular-nums">
-          {index}
-        </span>
-        <div>
-          <h3 className="flex items-center gap-2 font-heading text-xl font-semibold tracking-tight text-foreground md:text-2xl">
-            {project.title}
-            {isLink && (
-              <ArrowUpRight className="h-4 w-4 text-muted-foreground transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent-cyan" />
-            )}
-          </h3>
-          {metric && (
-            <p className="mt-1 font-mono text-xs text-accent-cyan">{metric}</p>
-          )}
-        </div>
-      </div>
-
-      <div className="md:col-span-5">
-        <p className="max-w-md text-sm leading-relaxed text-pretty text-muted-foreground">
-          {project.description}
+function ProjectCard({ project }: Readonly<{ project: Project }>) {
+  return (
+    <article className="flex h-full flex-col rounded-xl border border-border bg-card/65 p-5 sm:p-7">
+      {project.status && (
+        <p className="mb-3 font-mono text-xs text-accent-cyan">
+          {project.status}
         </p>
-        <ul className="mt-4 flex flex-wrap gap-1.5">
-          {project.techStack.map((tech) => (
-            <li
-              key={tech}
-              className="rounded border border-border bg-secondary/60 px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
-            >
-              {tech}
-            </li>
+      )}
+      <h3 className="font-heading text-2xl font-semibold tracking-tight">
+        {project.title}
+      </h3>
+      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pretty text-muted-foreground sm:text-base">
+        {project.description}
+      </p>
+      {project.architectureHighlights.length > 0 && (
+        <ul className="mt-4 list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground marker:text-accent-cyan">
+          {project.architectureHighlights.map((highlight) => (
+            <li key={highlight}>{highlight}</li>
           ))}
         </ul>
-      </div>
-
-      <div className="md:col-span-2" />
-    </div>
-  )
-
-  if (isLink) {
-    return (
-      <a
-        href={href}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={`${project.title} (opens in new tab)`}
-        className="group relative block border-t border-l-2 border-border border-l-transparent py-8 transition-colors hover:border-l-accent-cyan/60 hover:bg-card/40 md:py-10"
-      >
-        {inner}
-      </a>
-    )
-  }
-
-  return (
-    <div className="group relative block border-t border-l-2 border-border border-l-transparent py-8 transition-colors hover:border-l-accent-cyan/60 hover:bg-card/40 md:py-10">
-      {inner}
-    </div>
+      )}
+      <ul aria-label="Technologies" className="mt-4 flex flex-wrap gap-2">
+        {project.techStack.map((technology) => (
+          <li
+            key={technology}
+            className="rounded border border-border px-2 py-1 font-mono text-xs text-muted-foreground"
+          >
+            {technology}
+          </li>
+        ))}
+      </ul>
+      {project.caseStudy.length > 0 && (
+        <details className="mt-5 border-t border-border">
+          <summary className="cursor-pointer py-3 text-sm font-medium text-foreground hover:text-accent-cyan">
+            {project.title} case study
+          </summary>
+          <dl className="mb-4 grid gap-4 sm:grid-cols-2">
+            {project.caseStudy.map(({ heading, body }) => (
+              <div key={heading}>
+                <dt className="text-sm font-medium">{heading}</dt>
+                <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  {body}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
+      <ul className="mt-auto flex flex-wrap gap-x-5 pt-4">
+        {project.links
+          .filter(({ url }) => /^https:\/\//i.test(url))
+          .map(({ label, url }) => (
+            <li key={url}>
+              <a
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`${project.title} ${label} (opens in new tab)`}
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-accent-cyan hover:underline"
+              >
+                {label}
+                <ArrowUpRight className="size-3.5" aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+      </ul>
+    </article>
   )
 }
 
 export async function ProjectsSection() {
-  const { data: projects, error } = await getProjects()
+  const { data: projects } = await getProjects()
 
   return (
     <section
       id="work"
       aria-label="Selected work"
-      className="relative mx-auto max-w-6xl scroll-mt-20 px-6 py-20 md:py-28 lg:px-8"
+      className="relative mx-auto max-w-6xl scroll-mt-24 px-6 py-16 md:py-24 lg:px-8"
     >
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="font-mono text-xs tracking-widest text-muted-foreground">
-            {"// selected work"}
-          </p>
-          <h2 className="mt-3 font-heading text-3xl font-semibold tracking-tight text-balance text-foreground md:text-4xl">
-            Systems I&apos;ve shipped
-          </h2>
-        </div>
-        <p className="hidden max-w-xs text-right text-sm leading-relaxed text-muted-foreground sm:block">
-          A few representative builds. Real traffic, real constraints, measured
-          outcomes.
-        </p>
-      </div>
-
-      {(error || !projects) && (
-        <div className="mt-12">
+      <h2 className="font-heading text-3xl font-semibold tracking-tight md:text-4xl">
+        Selected engineering projects
+      </h2>
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
+        Independent work across product engineering, developer tooling, and
+        applied AI.
+      </p>
+      {!projects ? (
+        <div className="mt-10">
           <SectionError message="Projects could not be loaded from the CMS." />
         </div>
-      )}
-      {projects && projects.length > 0 && (
-        <ul className="mt-12 list-none border-b border-border">
-          {projects.map((project, i) => (
-            <Reveal as="li" key={project.id} delay={i * 90}>
-              <ProjectRow
-                project={project}
-                index={String(i + 1).padStart(2, "0")}
-              />
-            </Reveal>
+      ) : projects.length > 0 ? (
+        <ul className="mt-8 grid gap-4 md:grid-cols-2">
+          {projects.map((project) => (
+            <li
+              key={project.id}
+              className={project.featured ? "md:col-span-2" : undefined}
+            >
+              <ProjectCard project={project} />
+            </li>
           ))}
         </ul>
-      )}
-      {projects?.length === 0 && (
-        <p className="mt-12 border-t border-border pt-8 text-sm leading-relaxed text-muted-foreground">
-          Detailed case studies are being written and published in public. In
-          the meantime, the experience below covers real-world impact across 10+
-          years in software.
+      ) : (
+        <p className="mt-8 text-sm text-muted-foreground">
+          No projects are available.
         </p>
       )}
     </section>

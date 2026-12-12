@@ -20,17 +20,12 @@ test.describe("smoke", () => {
       page.getByRole("region", { name: /introduction/i })
     ).toBeVisible()
     await expect(
-      page.getByRole("region", { name: /impact statistics/i })
-    ).toBeVisible()
-    await expect(
       page.getByRole("region", { name: /selected work/i })
     ).toBeVisible()
     await expect(
       page.getByRole("region", { name: /about and experience/i })
     ).toBeVisible()
-    await expect(
-      page.getByRole("region", { name: /^contact$/i })
-    ).toBeVisible()
+    await expect(page.getByRole("region", { name: /^contact$/i })).toBeVisible()
   })
 
   test("skip link is the first focusable element and becomes visible on keyboard focus", async ({

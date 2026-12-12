@@ -8,8 +8,7 @@ export function SiteFooter() {
           © {new Date().getFullYear()} {siteConfig.name}
         </p>
         <p className="font-mono text-xs text-muted-foreground">
-          Next.js + TypeScript · Supabase · Designed with v0 · Pair-programmed
-          with Claude
+          {siteConfig.title}
         </p>
       </div>
     </footer>

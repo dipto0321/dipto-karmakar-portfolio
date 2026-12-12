@@ -28,7 +28,6 @@ export const metadata: Metadata = {
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,
-  keywords: siteConfig.keywords,
   authors: [{ name: siteConfig.name, url: siteConfig.siteUrl }],
   creator: siteConfig.name,
   openGraph: {
@@ -43,6 +42,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `${siteConfig.name} — ${siteConfig.title}`,
     description: siteConfig.description,
+    images: ["/opengraph-image"],
   },
   robots: {
     index: true,
@@ -76,7 +76,7 @@ export default function RootLayout({
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "ProfilePage",
-              dateModified: new Date().toISOString(),
+              url: siteConfig.siteUrl,
               mainEntity: {
                 "@type": "Person",
                 "@id": `${siteConfig.siteUrl}/#person`,
@@ -84,7 +84,12 @@ export default function RootLayout({
                 jobTitle: siteConfig.title,
                 url: siteConfig.siteUrl,
                 email: siteConfig.contact.email.replace("mailto:", ""),
-                address: siteConfig.location,
+                image: new URL(siteConfig.avatarPath, siteConfig.siteUrl).href,
+                address: {
+                  "@type": "PostalAddress",
+                  addressLocality: "Dhaka",
+                  addressCountry: "BD",
+                },
                 description: siteConfig.summary,
                 sameAs: [
                   siteConfig.contact.linkedin,
