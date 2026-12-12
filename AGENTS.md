@@ -1,0 +1,30 @@
+# Engineering instructions
+
+## Purpose
+Dipto Karmakar's personal portfolio and independent engineering services website. Primary title: Senior Software Engineer. Use first-person singular; distinguish commercial experience, independent projects and learning. No fabricated claims, team, prices or registrations. Canonical URL: https://www.diptokarmakar.me.
+
+## Architecture
+- Next.js 16 App Router, React 19, strict TypeScript, pnpm, Tailwind v4. Verify package.json before assuming dependencies; no framework migration without approval.
+- app/ routes and metadata; features/ domain sections; components/ shared UI; lib/ integrations; types/ contracts; content/ fixed copy/config. Use @/ imports, double quotes, no semicolons, existing formatting.
+- Supabase is the source of truth for managed CMS content. Preserve stateless public read-only client and RLS. No duplicate content stores. Prefer explicit query columns.
+- Keep private writes separate, server-only and least privilege. No public lead reads, browser service keys or production data in tests. Validate input, limit abuse, redact logs, document retention and failure handling.
+- Preserve Carbon Signal design tokens in app/globals.css, existing typography and purposeful reduced-motion-aware interactions. Verify keyboard, focus, responsive layouts and accessible labels.
+- Preserve Recruiter View, Engineering Map, case studies, resume links and canonical metadata.
+
+## Workflow (mandatory)
+- GitHub Flow: branch from verified latest main; no dev branch or direct main changes. Use feat/, fix/, refactor/, docs/, chore/ prefixes. Inspect status first; preserve unrelated changes.
+- Conventional Commits and PR titles: type(scope): imperative summary. Focused commits; lockfile with dependency changes. Use accurate attribution only.
+- Commit/push/open PR only when authorized by the task. Never merge, deploy or mutate production without explicit owner approval. Owner reviews PR and required CI; delete branch after approved merge.
+- Keep main deployable. Verify migration state separately from Git state. Provide backup, migration order, rollback and preview checks for release changes.
+
+## Efficient agent execution
+- Read this file, nearest scoped instructions, package.json and task-relevant files. Do not scan entire repository or reread unchanged files by default.
+- One increment per task; identify acceptance criteria and smallest safe diff. Reuse existing components. No speculative refactors, dependencies or multi-agent orchestration.
+- Ask only for blocking decisions. Report concise evidence: changed files, checks, failures, remaining risks and next action. Never claim tests ran when they did not.
+- Keep private planning in ignored docs/planning/ or outside this repository. Never force-add private plans, client data, credentials, prompts containing confidential strategy, or local artifacts. Public code and prompts must contain only publishable information.
+
+## Verification
+- pnpm typecheck; pnpm lint; pnpm build; pnpm test:e2e for affected behavior. Use targeted formatting rather than unrelated repository-wide churn.
+- Extend regression tests for changed routes, accessibility and failure states. Use isolated fixtures for write paths; never send real notifications in CI.
+- For AI features, verify provider SDK compatibility and terms before selection. Server-side keys, bounded input/output and usage, structured validation, grounded recommendations, prompt-injection tests, consent before handover, no autonomous commercial commitments. Provide non-AI fallback. Do not log raw conversations by default.
+- Update public technical documentation only when needed. Report actual test results and blockers; do not weaken checks to obtain green CI.
