@@ -22,13 +22,12 @@ type EvidenceSource =
       contribution?: number
     }
   | { kind: "Independent"; project: keyof typeof projectTitles }
-  | { kind: "Learning"; topic: string; project: keyof typeof projectTitles }
 
 export const engineeringDomains = [
   {
-    title: "Product Engineering",
+    title: "Product and Full-Stack Delivery",
     description:
-      "Product flows from the interface through integrations and the API.",
+      "Shipped product workflows across interfaces, service integrations, and application behavior.",
     sources: [
       { kind: "Commercial", experience: "myze" },
       { kind: "Commercial", experience: "chosenmasters" },
@@ -38,10 +37,10 @@ export const engineeringDomains = [
   {
     title: "Backend and Data Engineering",
     description:
-      "Operational queries, role-based APIs, and persistent application data.",
+      "Commercial API and data work, supported by an independently built full-stack product.",
     sources: [
-      { kind: "Commercial", experience: "kiwibot" },
-      { kind: "Commercial", experience: "anansi" },
+      { kind: "Commercial", experience: "kiwibot", contribution: 0 },
+      { kind: "Commercial", experience: "anansi", contribution: 0 },
       { kind: "Independent", project: "spendrift" },
     ],
   },
@@ -52,7 +51,6 @@ export const engineeringDomains = [
     sources: [
       { kind: "Commercial", experience: "kiwibot", contribution: 1 },
       { kind: "Commercial", experience: "proptech" },
-      { kind: "Independent", project: "portfolio" },
     ],
   },
   {
@@ -63,38 +61,6 @@ export const engineeringDomains = [
       { kind: "Commercial", experience: "myze", contribution: 1 },
       { kind: "Commercial", experience: "proptech", contribution: 2 },
       { kind: "Commercial", experience: "kiwibot", contribution: 1 },
-    ],
-  },
-  {
-    title: "Applied AI",
-    description:
-      "Model-assisted workflows with explicit review and predictable fallback behavior.",
-    sources: [
-      { kind: "Independent", project: "skillVector" },
-      { kind: "Independent", project: "spendrift" },
-      {
-        kind: "Learning",
-        topic: "LLM evaluation and agentic workflows",
-        project: "skillVector",
-      },
-    ],
-  },
-  {
-    title: "Developer Tooling and Automation",
-    description:
-      "Repeatable scaffolding, migration workflows, and release automation.",
-    sources: [
-      { kind: "Independent", project: "backendctl" },
-      { kind: "Independent", project: "nodeup" },
-    ],
-  },
-  {
-    title: "Testing and Engineering Quality",
-    description: "Code review, browser coverage, and regression checks.",
-    sources: [
-      { kind: "Commercial", experience: "microverse" },
-      { kind: "Independent", project: "portfolio" },
-      { kind: "Independent", project: "skillVector" },
     ],
   },
 ] satisfies { title: string; description: string; sources: EvidenceSource[] }[]

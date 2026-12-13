@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-const filters = ["All", "Commercial", "Independent", "Learning"] as const
+const filters = ["All", "Commercial", "Independent"] as const
 type Filter = (typeof filters)[number]
 
 export interface Evidence {
@@ -10,7 +10,6 @@ export interface Evidence {
   title: string
   detail?: string
   href?: string
-  relatedProject?: string
 }
 
 interface Domain {
@@ -76,12 +75,12 @@ export function EngineeringExplorer({ domains }: { domains: Domain[] }) {
                 ) : (
                   <ul className="mt-3 divide-y divide-border">
                     {evidence.map(
-                      ({ kind, title, detail, href, relatedProject }) => (
+                      ({ kind, title, detail, href }) => (
                         <li key={title} className="py-2.5 text-sm">
                           <span className="mr-2 font-mono text-xs text-muted-foreground">
                             {kind}
                           </span>
-                          {href && !relatedProject ? (
+                          {href ? (
                             <a
                               href={href}
                               className="text-accent-cyan underline underline-offset-4"
@@ -89,21 +88,7 @@ export function EngineeringExplorer({ domains }: { domains: Domain[] }) {
                               {title}
                             </a>
                           ) : (
-                            <span>
-                              {title}
-                              {relatedProject && (
-                                <>
-                                  {" "}
-                                  ·{" "}
-                                  <a
-                                    href={href}
-                                    className="text-accent-cyan underline underline-offset-4"
-                                  >
-                                    {relatedProject}
-                                  </a>
-                                </>
-                              )}
-                            </span>
+                            <span>{title}</span>
                           )}
                           {detail && (
                             <p className="mt-1 leading-relaxed text-muted-foreground">

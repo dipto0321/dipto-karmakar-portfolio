@@ -17,7 +17,7 @@ test.describe("cms content", () => {
     await expect(
       page
         .getByRole("region", { name: /introduction/i })
-        .getByText(/Senior Software Engineer/i)
+        .getByText("Senior Software Engineer", { exact: true })
     ).toBeVisible()
   })
 

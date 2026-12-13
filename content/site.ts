@@ -6,13 +6,13 @@ export const siteConfig: SiteConfig = {
   name: "Dipto Karmakar",
   title: "Senior Software Engineer",
   summary:
-    "I build software across the stack, modernize existing systems, and turn complex problems into practical solutions. My work spans frontend architecture, backend APIs, and real-time integrations.",
+    "I design and deliver software across product interfaces, backend services, data, and real-time integrations. My commercial work spans frontend architecture and API delivery, alongside independent products and developer tools.",
   availability: "Open to engineering roles",
   location: "Dhaka, Bangladesh (Remote)",
   locationShort: "Dhaka, Bangladesh",
   timezone: "GMT+6",
   description:
-    "Dipto Karmakar is a senior software engineer with experience in frontend architecture, backend APIs, and real-time product systems. Based in Dhaka and open to worldwide remote work and sponsored relocation.",
+    "Dipto Karmakar is a senior software engineer with commercial experience in frontend architecture, backend APIs, data systems, and real-time products, plus independent product and developer-tool projects.",
   siteUrl: "https://www.diptokarmakar.me",
   keywords: [
     "Software modernization",
@@ -40,9 +40,8 @@ export const siteConfig: SiteConfig = {
 }
 
 export const professionalProfile = {
-  identity: "Engineer. Builder. Explorer.",
   availability:
-    "Open to permanent roles, long-term contracts, and part-time engagements. Based in Dhaka (UTC+6), open to worldwide remote work and international relocation with visa sponsorship.",
+    "Open to permanent roles, long-term contracts, and part-time engagements. Based in Dhaka (UTC+6) and available for remote work.",
   overlap: "Fully flexible for European business hours.",
   recruiterPath: "/recruiter",
   recruiterDescription:
