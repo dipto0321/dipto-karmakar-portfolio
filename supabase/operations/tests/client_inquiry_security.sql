@@ -21,10 +21,20 @@ begin
     or not has_function_privilege('service_role', 'public.submit_client_inquiry(uuid,text,text,text,text,text,text,text,boolean,text)', 'execute') then
     raise exception 'Inquiry submit RPC grants are broader than intended';
   end if;
-  if has_function_privilege('anon', 'public.set_client_inquiry_delivery(uuid,text,text)', 'execute')
-    or has_function_privilege('authenticated', 'public.set_client_inquiry_delivery(uuid,text,text)', 'execute')
-    or not has_function_privilege('service_role', 'public.set_client_inquiry_delivery(uuid,text,text)', 'execute') then
+  if has_function_privilege('anon', 'public.set_client_inquiry_delivery(uuid,uuid,text,text)', 'execute')
+    or has_function_privilege('authenticated', 'public.set_client_inquiry_delivery(uuid,uuid,text,text)', 'execute')
+    or not has_function_privilege('service_role', 'public.set_client_inquiry_delivery(uuid,uuid,text,text)', 'execute') then
     raise exception 'Notification update RPC grants are broader than intended';
+  end if;
+  if has_function_privilege('anon', 'public.claim_client_inquiry_delivery(uuid,uuid)', 'execute')
+    or has_function_privilege('authenticated', 'public.claim_client_inquiry_delivery(uuid,uuid)', 'execute')
+    or not has_function_privilege('service_role', 'public.claim_client_inquiry_delivery(uuid,uuid)', 'execute') then
+    raise exception 'Notification claim RPC grants are broader than intended';
+  end if;
+  if has_function_privilege('anon', 'public.owner_reconcile_client_inquiry_delivery(uuid,text)', 'execute')
+    or has_function_privilege('authenticated', 'public.owner_reconcile_client_inquiry_delivery(uuid,text)', 'execute')
+    or has_function_privilege('service_role', 'public.owner_reconcile_client_inquiry_delivery(uuid,text)', 'execute') then
+    raise exception 'Owner notification recovery RPC is exposed to an API role';
   end if;
 end;
 $$;
@@ -39,6 +49,11 @@ declare
   created boolean;
   status text;
   request_number integer;
+  claim_allowed boolean;
+  claim_status text;
+  recovery_id uuid;
+  first_lease constant uuid := '21e3cffc-7ae5-49c2-a4c1-9705c8a5cf21';
+  recovery_key constant uuid := '61e3cffc-7ae5-49c2-a4c1-9705c8a5cf21';
 begin
   select inquiry_id, was_created, delivery_status
   into first_id, created, status
@@ -80,7 +95,24 @@ begin
     raise exception 'Idempotent retry created a duplicate or returned a different inquiry';
   end if;
 
-  perform public.set_client_inquiry_delivery(first_id, 'sent', null);
+  select claimed, delivery_status into claim_allowed, claim_status
+  from public.claim_client_inquiry_delivery(first_id, first_lease);
+  if not claim_allowed or claim_status <> 'sending' then
+    raise exception 'Expected exactly one notification claim';
+  end if;
+
+  select claimed, delivery_status into claim_allowed, claim_status
+  from public.claim_client_inquiry_delivery(
+    first_id, '31e3cffc-7ae5-49c2-a4c1-9705c8a5cf21'
+  );
+  if claim_allowed or claim_status <> 'sending' then
+    raise exception 'A concurrent request acquired an active notification lease';
+  end if;
+
+  perform public.set_client_inquiry_delivery(first_id, first_lease, 'sent', null);
+  perform public.set_client_inquiry_delivery(
+    first_id, first_lease, 'failed', 'provider_rejected'
+  );
   select inquiry_id, was_created, delivery_status
   into retry_id, created, status
   from public.submit_client_inquiry(
@@ -92,8 +124,9 @@ begin
   end if;
 
   for request_number in 1..5 loop
-    perform * from public.submit_client_inquiry(
-      gen_random_uuid(), 'Synthetic Client', 'client@example.test', 'other',
+    select inquiry_id into recovery_id from public.submit_client_inquiry(
+      case when request_number = 1 then recovery_key else gen_random_uuid() end,
+      'Synthetic Client', 'client@example.test', 'other',
       'A separate synthetic request for rate-limit testing.', null, null, null, true, repeat('c', 64)
     );
   end loop;
@@ -111,6 +144,58 @@ end;
 $$;
 
 reset role;
+
+set role service_role;
+do $$
+declare
+  recovery_id uuid;
+  lease_id constant uuid := '41e3cffc-7ae5-49c2-a4c1-9705c8a5cf21';
+  retry_allowed boolean;
+  current_status text;
+begin
+  select inquiry_id into recovery_id from public.submit_client_inquiry(
+    '61e3cffc-7ae5-49c2-a4c1-9705c8a5cf21', 'Synthetic Client',
+    'client@example.test', 'other',
+    'A separate synthetic request for rate-limit testing.', null, null, null,
+    true, repeat('c', 64)
+  );
+  select claimed into retry_allowed
+  from public.claim_client_inquiry_delivery(recovery_id, lease_id);
+  if not retry_allowed then
+    raise exception 'Expected notification claim before uncertain outcome';
+  end if;
+  perform public.set_client_inquiry_delivery(
+    recovery_id, lease_id, 'unknown', 'provider_timeout'
+  );
+  select claimed, delivery_status into retry_allowed, current_status
+  from public.claim_client_inquiry_delivery(
+    recovery_id, '51e3cffc-7ae5-49c2-a4c1-9705c8a5cf21'
+  );
+  if retry_allowed or current_status <> 'unknown' then
+    raise exception 'Unknown provider outcome must wait for owner reconciliation';
+  end if;
+end;
+$$;
+reset role;
+
+do $$
+declare
+  recovery_id uuid;
+begin
+  select id into recovery_id from public.client_inquiries
+  where delivery_status = 'unknown'
+  order by created_at desc limit 1;
+  if not public.owner_reconcile_client_inquiry_delivery(
+    recovery_id, 'owner_followed_up'
+  ) then
+    raise exception 'Owner recovery did not resolve the pending synthetic inquiry';
+  end if;
+  if (select delivery_status from public.client_inquiries where id = recovery_id)
+    <> 'recovered' then
+    raise exception 'Owner recovery did not preserve a distinct recovered state';
+  end if;
+end;
+$$;
 
 do $$
 begin

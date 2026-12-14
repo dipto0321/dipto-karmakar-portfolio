@@ -118,7 +118,9 @@ test.describe("email inquiry without JavaScript", () => {
       name: "Tell me about your project",
     })
     const address = siteConfig.contact.email.replace("mailto:", "")
-    await expect(inquiry.getByRole("link", { name: address })).toHaveAttribute(
+    await expect(
+      inquiry.getByRole("link", { name: address, exact: true })
+    ).toHaveAttribute(
       "href",
       `${siteConfig.contact.email}?subject=Engineering%20project%20inquiry`
     )

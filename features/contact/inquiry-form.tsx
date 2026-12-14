@@ -7,7 +7,14 @@ import { siteConfig } from "@/content/site"
 import type { InquiryErrors } from "@/lib/inquiries/validation"
 
 type SubmissionState =
-  "idle" | "pending" | "sent" | "needs_email" | "conflict" | "error"
+  | "idle"
+  | "pending"
+  | "queued"
+  | "sent"
+  | "needs_email"
+  | "recovered"
+  | "conflict"
+  | "error"
 
 const fields = [
   ["name", "Your name", true],
@@ -37,7 +44,7 @@ export function InquiryForm() {
 
   async function submitInquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (state === "pending" || state === "sent") return
+    if (state === "pending" || state === "sent" || state === "recovered") return
 
     const form = event.currentTarget
     const data = new FormData(form)
@@ -59,7 +66,7 @@ export function InquiryForm() {
       })
       const response = (await result.json()) as {
         ok?: boolean
-        delivery?: "sent" | "needs_email"
+        delivery?: "sent" | "pending" | "needs_email" | "recovered"
         errors?: InquiryErrors
         message?: string
       }
@@ -96,6 +103,24 @@ export function InquiryForm() {
         return
       }
 
+      if (response.delivery === "pending") {
+        setNotice(
+          "Your inquiry is saved and its notification is still processing. Please wait before sending a duplicate. If you have not heard back by the next business day, email me with your name and project details."
+        )
+        setState("queued")
+        return
+      }
+
+      if (response.delivery === "recovered") {
+        setNotice(
+          "Your inquiry is saved and has been handled. I’ll follow up by email."
+        )
+        setState("recovered")
+        idempotencyKey.current = null
+        form.reset()
+        return
+      }
+
       setNotice(
         "Your inquiry is saved and the notification was sent. I’ll reply by email."
       )
@@ -120,8 +145,6 @@ export function InquiryForm() {
     <div>
       <form
         ref={formRef}
-        action="/api/inquiries"
-        method="post"
         onSubmit={submitInquiry}
         className="space-y-5"
         aria-label="Secure client inquiry"
@@ -297,18 +320,35 @@ export function InquiryForm() {
         </div>
 
         <button
-          type="submit"
-          disabled={state === "pending" || state === "sent"}
+          type="button"
+          onClick={() => formRef.current?.requestSubmit()}
+          disabled={
+            state === "pending" || state === "sent" || state === "recovered"
+          }
           className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait disabled:opacity-70"
         >
-          {state === "pending" ? "Sending securely…" : "Send inquiry"}
+          {state === "pending"
+            ? "Sending securely…"
+            : state === "queued"
+              ? "Check notification status"
+              : "Send inquiry"}
         </button>
       </form>
 
       <noscript>
-        <p className="mt-3 text-sm text-muted-foreground">
-          The secure form needs JavaScript. You can email me directly below.
-        </p>
+        <div className="mt-3 rounded-md border border-border p-4 text-sm text-muted-foreground">
+          <p>
+            This secure form needs JavaScript. To send your inquiry without it,
+            email me directly and include your name, service, and project
+            details.
+          </p>
+          <a
+            href={`${directEmail}?subject=${encodeURIComponent("Engineering project inquiry")}`}
+            className="mt-2 inline-flex min-h-11 items-center font-medium text-accent-cyan underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Email {emailAddress}
+          </a>
+        </div>
       </noscript>
 
       <p className="mt-5 text-sm leading-relaxed text-muted-foreground">

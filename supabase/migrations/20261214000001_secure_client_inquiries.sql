@@ -20,9 +20,13 @@ create table public.client_inquiries (
   consent_version text not null check (consent_version = 'inquiry-privacy-v1'),
   consented_at timestamptz not null default now(),
   delivery_status text not null default 'pending' check (
-    delivery_status in ('pending', 'sent', 'failed', 'not_configured')
+    delivery_status in (
+      'pending', 'sending', 'sent', 'failed', 'unknown', 'not_configured', 'recovered'
+    )
   ),
   delivery_attempts integer not null default 0 check (delivery_attempts >= 0),
+  delivery_lease_token uuid,
+  delivery_lease_expires_at timestamptz,
   delivery_failure_code text check (
     delivery_failure_code is null or delivery_failure_code in (
       'provider_unavailable', 'provider_rejected', 'provider_rate_limited', 'provider_timeout'
@@ -31,8 +35,14 @@ create table public.client_inquiries (
   created_at timestamptz not null default now(),
   expires_at timestamptz not null default (now() + interval '180 days'),
   check (
-    (delivery_status = 'failed' and delivery_failure_code is not null)
-    or (delivery_status <> 'failed' and delivery_failure_code is null)
+    (delivery_status in ('failed', 'unknown') and delivery_failure_code is not null)
+    or (delivery_status not in ('failed', 'unknown') and delivery_failure_code is null)
+  ),
+  check (
+    (delivery_status = 'sending' and delivery_lease_token is not null
+      and delivery_lease_expires_at is not null)
+    or (delivery_status <> 'sending' and delivery_lease_token is null
+      and delivery_lease_expires_at is null)
   )
 );
 
@@ -86,6 +96,10 @@ begin
     or p_rate_limit_hash is null or p_rate_limit_hash !~ '^[0-9a-f]{64}$' then
     raise exception 'INQUIRY_INVALID' using errcode = '22023';
   end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_idempotency_key::text, 0)
+  );
 
   select inquiry.* into existing
   from public.client_inquiries as inquiry
@@ -144,34 +158,113 @@ $$;
 
 create function public.set_client_inquiry_delivery(
   p_inquiry_id uuid,
+  p_lease_token uuid,
   p_delivery_status text,
   p_failure_code text default null
 )
-returns void
+returns boolean
 language plpgsql
 security definer
 set search_path = ''
 as $$
 begin
-  if p_delivery_status not in ('sent', 'failed', 'not_configured')
-    or (p_delivery_status = 'failed' and p_failure_code not in (
+  if p_delivery_status not in ('sent', 'failed', 'unknown', 'not_configured')
+    or (p_delivery_status in ('failed', 'unknown') and p_failure_code not in (
       'provider_unavailable', 'provider_rejected', 'provider_rate_limited', 'provider_timeout'
     ))
-    or (p_delivery_status <> 'failed' and p_failure_code is not null) then
+    or (p_delivery_status not in ('failed', 'unknown') and p_failure_code is not null)
+    or p_lease_token is null then
     raise exception 'INQUIRY_DELIVERY_STATUS_INVALID' using errcode = '22023';
   end if;
 
   update public.client_inquiries as inquiry
   set delivery_status = p_delivery_status,
-      delivery_attempts = inquiry.delivery_attempts + case
-        when p_delivery_status in ('sent', 'failed') then 1 else 0
-      end,
-      delivery_failure_code = p_failure_code
-  where inquiry.id = p_inquiry_id;
+      delivery_failure_code = p_failure_code,
+      delivery_lease_token = null,
+      delivery_lease_expires_at = null
+  where inquiry.id = p_inquiry_id
+    and inquiry.delivery_status = 'sending'
+    and inquiry.delivery_lease_token = p_lease_token;
 
+  -- A stale worker cannot replace a newer claim or overwrite a sent result.
+  return found;
+end;
+$$;
+
+create function public.claim_client_inquiry_delivery(
+  p_inquiry_id uuid,
+  p_lease_token uuid
+)
+returns table (claimed boolean, delivery_status text)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  updated_rows integer;
+  current_status text;
+begin
+  if p_lease_token is null then
+    raise exception 'INQUIRY_LEASE_INVALID' using errcode = '22023';
+  end if;
+
+  update public.client_inquiries as inquiry
+  set delivery_status = 'sending',
+      delivery_attempts = inquiry.delivery_attempts + 1,
+      delivery_failure_code = null,
+      delivery_lease_token = p_lease_token,
+      delivery_lease_expires_at = now() + interval '1 minute'
+  where inquiry.id = p_inquiry_id
+    and inquiry.created_at > now() - interval '23 hours'
+    and (
+      inquiry.delivery_status in ('pending', 'not_configured')
+      or (inquiry.delivery_status = 'failed'
+        and inquiry.delivery_failure_code in ('provider_rejected', 'provider_rate_limited'))
+    );
+  get diagnostics updated_rows = row_count;
+
+  if updated_rows = 1 then
+    return query select true, 'sending'::text;
+    return;
+  end if;
+
+  select inquiry.delivery_status into current_status
+  from public.client_inquiries as inquiry
+  where inquiry.id = p_inquiry_id;
   if not found then
     raise exception 'INQUIRY_NOT_FOUND' using errcode = 'P0002';
   end if;
+  return query select false, current_status;
+end;
+$$;
+
+create function public.owner_reconcile_client_inquiry_delivery(
+  p_inquiry_id uuid,
+  p_resolution text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  new_status text;
+begin
+  if p_resolution not in ('confirmed_delivered', 'owner_followed_up') then
+    raise exception 'INQUIRY_RECOVERY_INVALID' using errcode = '22023';
+  end if;
+  new_status := case p_resolution
+    when 'confirmed_delivered' then 'sent'
+    else 'recovered'
+  end;
+  update public.client_inquiries as inquiry
+  set delivery_status = new_status,
+      delivery_failure_code = null,
+      delivery_lease_token = null,
+      delivery_lease_expires_at = null
+  where inquiry.id = p_inquiry_id
+    and inquiry.delivery_status not in ('sent', 'recovered');
+  return found;
 end;
 $$;
 
@@ -193,14 +286,22 @@ $$;
 
 revoke all on function public.submit_client_inquiry(uuid, text, text, text, text, text, text, text, boolean, text)
   from public, anon, authenticated, service_role;
-revoke all on function public.set_client_inquiry_delivery(uuid, text, text)
+revoke all on function public.set_client_inquiry_delivery(uuid, uuid, text, text)
+  from public, anon, authenticated, service_role;
+revoke all on function public.claim_client_inquiry_delivery(uuid, uuid)
+  from public, anon, authenticated, service_role;
+revoke all on function public.owner_reconcile_client_inquiry_delivery(uuid, text)
   from public, anon, authenticated, service_role;
 revoke all on function public.purge_expired_client_inquiries()
   from public, anon, authenticated, service_role;
 
 grant execute on function public.submit_client_inquiry(uuid, text, text, text, text, text, text, text, boolean, text)
   to service_role;
-grant execute on function public.set_client_inquiry_delivery(uuid, text, text)
+grant execute on function public.set_client_inquiry_delivery(uuid, uuid, text, text)
   to service_role;
+grant execute on function public.claim_client_inquiry_delivery(uuid, uuid)
+  to service_role;
+grant execute on function public.owner_reconcile_client_inquiry_delivery(uuid, text)
+  to postgres;
 
 commit;

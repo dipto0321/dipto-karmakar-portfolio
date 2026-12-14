@@ -113,6 +113,30 @@ test("stored inquiry remains recoverable when mail notification fails", async ({
   expect(keys[0]).toBe(keys[1])
 })
 
+test("concurrent notification processing does not prompt for a duplicate email", async ({
+  page,
+}) => {
+  await page.route("**/api/inquiries", async (route) => {
+    await route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true, delivery: "pending" }),
+    })
+  })
+
+  await page.goto(servicesPath)
+  await completeInquiry(page)
+  await page.getByRole("button", { name: "Send inquiry" }).click()
+
+  await expect(page.getByRole("status")).toContainText(
+    "notification is still processing"
+  )
+  await expect(page.getByRole("status")).toContainText(
+    "wait before sending a duplicate"
+  )
+  await expect(page.getByLabel("Your name")).toHaveValue("Synthetic Client")
+})
+
 test("same idempotency key conflict directs the sender to email", async ({
   page,
 }) => {
@@ -184,4 +208,38 @@ test("privacy and retention details are linked from consent", async ({
     page.getByRole("heading", { name: "Client inquiries" })
   ).toBeVisible()
   await expect(page.getByText(/180-day retention period/)).toBeVisible()
+})
+
+test("no-JavaScript visitors get an explicit email fallback and no form POST", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  const page = await context.newPage()
+  const requests: string[] = []
+  page.on("request", (request) => requests.push(request.url()))
+
+  await page.goto(servicesPath)
+  const form = page.locator('form[aria-label="Secure client inquiry"]')
+  await expect(form).not.toHaveAttribute("action", "/api/inquiries")
+  await expect(form).not.toHaveAttribute("method", "post")
+  await expect(
+    form.getByRole("button", { name: "Send inquiry" })
+  ).toHaveAttribute("type", "button")
+  const fallback = page
+    .locator("noscript")
+    .getByRole("link", {
+      name: `Email ${siteConfig.contact.email.replace("mailto:", "")}`,
+    })
+  await expect(fallback).toHaveAttribute(
+    "href",
+    `${siteConfig.contact.email}?subject=Engineering%20project%20inquiry`
+  )
+  await expect(
+    page.getByText(/This secure form needs JavaScript/)
+  ).toBeVisible()
+
+  await form.getByRole("button", { name: "Send inquiry" }).click()
+  expect(page.url()).not.toContain("?")
+  expect(requests.some((url) => url.includes("/api/inquiries"))).toBe(false)
+  await context.close()
 })

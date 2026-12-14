@@ -22,7 +22,9 @@ end;
 $$;
 
 drop function public.purge_expired_client_inquiries();
-drop function public.set_client_inquiry_delivery(uuid, text, text);
+drop function public.owner_reconcile_client_inquiry_delivery(uuid, text);
+drop function public.claim_client_inquiry_delivery(uuid, uuid);
+drop function public.set_client_inquiry_delivery(uuid, uuid, text, text);
 drop function public.submit_client_inquiry(uuid, text, text, text, text, text, text, text, boolean, text);
 drop table public.client_inquiry_rate_limits;
 drop table public.client_inquiries;

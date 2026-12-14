@@ -71,3 +71,19 @@ test("maps provider failures to safe status codes without returning provider det
     failureCode: "provider_rate_limited",
   })
 })
+
+test("treats an upstream server error as an unknown delivery outcome", async () => {
+  const result = await sendInquiryNotification(
+    inquiry,
+    {
+      apiKey: "test-key",
+      from: "inquiries@example.com",
+      to: "owner@example.com",
+    },
+    async () => new Response("temporary provider response", { status: 503 })
+  )
+  assert.deepEqual(result, {
+    status: "failed",
+    failureCode: "provider_unavailable",
+  })
+})

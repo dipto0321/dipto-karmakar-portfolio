@@ -33,6 +33,27 @@ psql -X -v ON_ERROR_STOP=1 "$database_url" \
 psql -X -v ON_ERROR_STOP=1 "$database_url" \
   -f "$repository_root/supabase/operations/tests/client_inquiry_security.sql"
 
+echo "Checking concurrent notification claims serialize to one active worker"
+inquiry_id="$(psql -X -v ON_ERROR_STOP=1 "$database_url" -At \
+  -f "$repository_root/supabase/operations/tests/client_inquiry_concurrency_seed.sql")"
+psql -X -v ON_ERROR_STOP=1 -A -t -F '|' "$database_url" \
+  -c "begin; select * from public.claim_client_inquiry_delivery('$inquiry_id', '81e3cffc-7ae5-49c2-a4c1-9705c8a5cf21'); select pg_sleep(0.5); commit" \
+  >"$backup_directory/claim-first.log" &
+first_claim_pid=$!
+psql -X -v ON_ERROR_STOP=1 -A -t -F '|' "$database_url" \
+  -c "begin; select * from public.claim_client_inquiry_delivery('$inquiry_id', '91e3cffc-7ae5-49c2-a4c1-9705c8a5cf21'); select pg_sleep(0.5); commit" \
+  >"$backup_directory/claim-second.log" &
+second_claim_pid=$!
+wait "$first_claim_pid"
+wait "$second_claim_pid"
+claimed_count="$(rg -c '^t\|sending$' "$backup_directory/claim-first.log" "$backup_directory/claim-second.log" | awk -F: '{sum += $NF} END {print sum + 0}')"
+rejected_count="$(rg -c '^f\|sending$' "$backup_directory/claim-first.log" "$backup_directory/claim-second.log" | awk -F: '{sum += $NF} END {print sum + 0}')"
+if [[ "$claimed_count" != "1" || "$rejected_count" != "1" ]]; then
+  cat "$backup_directory/claim-first.log" "$backup_directory/claim-second.log" >&2
+  echo "Expected one notification lease claimant and one concurrent observer" >&2
+  exit 1
+fi
+
 echo "Checking rollback preserves existing inquiries"
 if psql -X -v ON_ERROR_STOP=1 "$database_url" \
   -f "$repository_root/supabase/operations/20261214000001_secure_client_inquiries_rollback.sql" \

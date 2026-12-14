@@ -76,6 +76,8 @@ export async function sendInquiryNotification(
     if (response.ok) return { status: "sent" }
     if (response.status === 429)
       return { status: "failed", failureCode: "provider_rate_limited" }
+    if (response.status >= 500)
+      return { status: "failed", failureCode: "provider_unavailable" }
     return { status: "failed", failureCode: "provider_rejected" }
   } catch (error) {
     return {
