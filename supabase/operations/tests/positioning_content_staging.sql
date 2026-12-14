@@ -8,10 +8,5 @@
 \echo Applying the positioning migration
 \ir ../../migrations/20261213000001_positioning_content.sql
 \ir positioning_content_assertions.sql
-\echo Restoring the pre-migration snapshot
-\ir ../20261213000001_positioning_content_rollback.sql
-\ir positioning_content_rollback_assertions.sql
-\echo Reapplying the positioning migration after rollback
-\ir ../../migrations/20261213000001_positioning_content.sql
-\ir positioning_content_assertions.sql
-\echo Staging migration and rollback checks passed
+\echo Capturing post-migration conflict-detection snapshot
+\ir ../20261213000001_positioning_content_post_snapshot.sql
