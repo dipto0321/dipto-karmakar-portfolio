@@ -10,6 +10,8 @@
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
+    "test:inquiry": "node --experimental-strip-types --test tests/inquiry-*.test.mjs",
+    "test:inquiry:db": "bash supabase/operations/tests/run_secure_inquiry_staging.sh",
     "test:e2e": "playwright test"
   },
   "dependencies": {

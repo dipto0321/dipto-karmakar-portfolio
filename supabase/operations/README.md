@@ -65,3 +65,42 @@ Do not apply this migration to production as part of PR #21. Production release 
 ## Isolated migration test
 
 `tests/run_positioning_content_staging.sh` uses synthetic fixture rows and refuses remote hosts, a database name other than `portfolio_positioning_test`, or a non-empty `public` schema. It applies the showcase migration, snapshots before and after the positioning migration, verifies that rollback refuses an intervening CMS edit without overwriting it, restores the fixture to the post-migration snapshot, then checks successful rollback and re-application.
+
+## Increment 02: secure client inquiries
+
+`20261214000001_secure_client_inquiries.sql` follows the showcase migration and the positioning-content migration. Before release, verify the target history and deploy all approved pending migrations in order. The PR #21 gates remain in force: hosted Supabase staging validation on PostgreSQL 17, snapshot/rollback checks for the positioning migration, and preview validation after database migrations and before build-time prerendering. This increment adds its own hosted staging verification gate. Do not use production credentials or data in the synthetic harness.
+
+### Data boundary and abuse controls
+
+- The `client_inquiries` and `client_inquiry_rate_limits` tables have RLS enabled and no table privileges for `anon`, `authenticated`, or `service_role`. The server-only writer uses a Supabase secret key (legacy server-only `SUPABASE_SERVICE_ROLE_KEY` is also recognized) to execute only the two granted RPC functions. The table has no public read endpoint.
+- The route validates every field, bounds the request body, checks same-origin requests, requires explicit consent, and uses a hidden honeypot. It HMACs Vercel's platform-overwritten `x-forwarded-for` value before storing a per-IP rate-limit bucket. The SQL RPC atomically permits five new inquiries per IP per hour. If deployment moves behind another proxy, verify its trusted client-IP header before relying on this limiter.
+- The form sends a stable idempotency key for retries. PostgreSQL rejects reuse with changed content. Resend receives the same key so a retry does not send a duplicate email during the provider's idempotency window. Automatic notification retries stop after 23 hours; later uncertain deliveries stay available for manual owner recovery rather than risking a duplicate after the provider's 24-hour idempotency window. Raw inquiry data and provider responses are not written to application logs. No AI or model APIs are used.
+- Consent states that submitted data is stored privately, used to respond, and may be processed by the notification email provider. The form always retains a direct `mailto:` path. Storage success is retained even if email notification is unavailable; the delivery state and safe failure category remain in the private database for owner recovery.
+
+### Retention, notification and costs
+
+Inquiry rows expire 180 days after submission; HMACed rate-limit buckets expire after two days. On each hosted project, enable Supabase Cron (`pg_cron`) and schedule the purge function once, after verifying its job status:
+
+```sql
+select cron.schedule(
+  'purge-expired-client-inquiries',
+  '17 3 * * *',
+  'select public.purge_expired_client_inquiries();'
+);
+```
+
+Keep the inquiry notification configuration server-only: `RESEND_API_KEY`, `INQUIRY_NOTIFICATION_FROM`, and `INQUIRY_NOTIFICATION_TO`. Verify the sending domain with the provider. Missing notification settings do not discard stored inquiries; the form tells the sender to contact Dipto directly, and an owner can inspect pending/failed records in the private Supabase dashboard. Resend's current Free tier lists $0/month, 3,000 emails/month and a 100/day cap; recheck current limits before enabling delivery. No dependency, separate rate-limit service, AI provider, or paid infrastructure is added by this increment. [Resend pricing](https://resend.com/pricing) · [Supabase Cron](https://supabase.com/docs/guides/cron).
+
+### Staging, backup and rollback
+
+Validate only on the hosted staging Supabase project, with PostgreSQL 17 and the previous positioning migration gates satisfied. Back up the database before applying migrations. Apply the migration after the approved prior migrations, then preview the application with staging-only Supabase values. Test persistence with synthetic inquiry data and mock email; do not send from CI or use real contacts. Confirm RLS/grants, consent, rate limiting, idempotency, retention scheduling, no public lead reads, the accessible form states, email fallback, and notification recovery.
+
+For rollback, run `20261214000001_secure_client_inquiries_rollback.sql` before repairing migration history. It refuses to drop the inquiry schema when any lead remains and removes the named retention job when `pg_cron` is enabled. Export and retain any submitted lead records before considering a separately owner-approved data deletion. If the safe rollback succeeds, repair only this migration with the installed Supabase CLI syntax:
+
+```sh
+supabase migration repair 20261214000001 --status reverted --remote=<staging-ref> --yes
+```
+
+The isolated `tests/run_secure_inquiry_staging.sh` harness requires a local database named `portfolio_secure_inquiry_test`, rejects remote hosts and non-empty public schemas, creates only synthetic rows/roles, and tests the migration chain, grants, write RPCs, idempotency, rate limiting, expiry, data-preserving rollback refusal and empty rollback. It does not submit through production or send email.
+
+Do not apply either pending content/inquiry migrations to production or deploy as part of this increment. Production remains gated on explicit owner approval, verified backups/history, PostgreSQL 17 and hosted Supabase staging validation for both migrations, preview checks against migrated staging content, and the migration-before-build/prerender sequence.

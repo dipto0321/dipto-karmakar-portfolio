@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
-import { ArrowDown, Mail } from "lucide-react"
+import { ArrowDown } from "lucide-react"
 
 import { servicesPath, siteConfig } from "@/content/site"
+import { InquiryForm } from "@/features/contact/inquiry-form"
 import { ServicesSection } from "@/features/services/services-section"
 
 const title = "Work with me"
@@ -9,8 +10,6 @@ const socialTitle = `${title} | ${siteConfig.name}`
 const description =
   "Independent engineering services from Dipto Karmakar. I modernize software, build products and MVPs, develop APIs and integrations, and work alongside B2B product teams."
 const url = new URL(servicesPath, siteConfig.siteUrl).href
-const email = siteConfig.contact.email.replace("mailto:", "")
-const inquiryHref = `${siteConfig.contact.email}?subject=${encodeURIComponent("Engineering project inquiry")}`
 
 export const metadata: Metadata = {
   title,
@@ -74,25 +73,19 @@ export default function WorkWithMePage() {
               Tell me about your project
             </h2>
             <p className="mt-4 max-w-md leading-relaxed text-muted-foreground">
-              I’ll review what you share and reply by email to discuss fit,
-              scope, and timing.
+              Share the context that will help me understand the work. I review
+              inquiries personally and reply by email.
             </p>
-            <a
-              href={inquiryHref}
-              className="mt-6 inline-flex min-h-11 max-w-full items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/85"
-            >
-              <Mail aria-hidden="true" className="size-4 shrink-0" />
-              <span className="break-all">{email}</span>
-            </a>
-          </div>
-          <div className="border-l border-accent-cyan/45 pl-5">
-            <h3 className="font-semibold">What to include in your email</h3>
+            <h3 className="mt-7 font-semibold">
+              What to include in your email
+            </h3>
             <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
               <li>What you’re building or what needs to change</li>
               <li>Your current setup and the outcome you’re aiming for</li>
               <li>Your target timeline and any constraints I should know</li>
             </ul>
           </div>
+          <InquiryForm />
         </div>
       </section>
     </main>
