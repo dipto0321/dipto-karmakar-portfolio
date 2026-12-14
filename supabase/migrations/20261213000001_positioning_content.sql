@@ -1,7 +1,52 @@
 -- Increment 01.1: portfolio positioning and evidence cleanup.
 -- Review and apply through the Supabase migration workflow after approval.
 -- This migration updates CMS copy only; it does not alter access policies.
+-- Prerequisite: 20261212000001_engineering_showcase.sql must be applied first.
 begin;
+
+do $$
+begin
+  if not exists (select 1 from public.hero_content where id = 1) then
+    raise exception 'Missing hero_content row 1';
+  end if;
+  if not exists (select 1 from public.about_content where id = 1) then
+    raise exception 'Missing about_content row 1';
+  end if;
+  if (
+    select count(*)
+    from public.experiences
+    where id = any(array[
+      'myze-senior-frontend-engineer',
+      'proptechcore-senior-frontend-engineer',
+      'kiwibot-senior-frontend-engineer',
+      'youmewho-full-stack-developer',
+      'chosenmasters-full-stack-developer',
+      'anansi-skills-back-end-developer',
+      'microverse-technical-support-engineer',
+      'microverse-technical-support-engineer-pt',
+      'unipolar-software-developer'
+    ])
+  ) <> 9 then
+    raise exception 'Expected all nine experience rows from the approved CMS history';
+  end if;
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'projects'
+      and column_name = 'case_study'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'projects'
+      and column_name = 'status'
+  ) then
+    raise exception 'Apply 20261212000001_engineering_showcase.sql before this migration';
+  end if;
+  if not exists (select 1 from public.projects where title = 'diptokarmakar.me') then
+    raise exception 'Expected portfolio project from 20261212000001_engineering_showcase.sql';
+  end if;
+end;
+$$;
 
 update public.hero_content
 set

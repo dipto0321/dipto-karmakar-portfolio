@@ -36,12 +36,22 @@ export async function EngineeringMap() {
       const project = projects?.find(
         (item) => item.title === projectTitles[source.project]
       )
+      const caseStudy =
+        "caseStudyHeading" in source
+          ? project?.caseStudy.find(
+              ({ heading }) => heading === source.caseStudyHeading
+            )
+          : undefined
       return project
         ? [
             {
               kind: source.kind,
               title: project.title,
-              detail: project.architectureHighlights[0],
+              detail: caseStudy
+                ? [project.architectureHighlights[0], caseStudy.body]
+                    .filter(Boolean)
+                    .join(" ")
+                : project.architectureHighlights[0],
               href: `#project-${project.id}`,
             },
           ]

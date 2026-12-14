@@ -62,6 +62,26 @@ test("engineering map filters and opens evidence using the keyboard", async ({
   ).toBeInViewport()
 })
 
+test("engineering map keeps AI and tooling evidence distinct without duplicates", async ({
+  page,
+}) => {
+  await page.goto("/")
+  const map = page.getByRole("region", { name: "Engineering map" })
+  await expect(map.locator("ul > li > details > summary")).toHaveCount(4)
+
+  const summaries = map.locator("ul > li > details > summary")
+  for (let index = 0; index < (await summaries.count()); index++) {
+    await summaries.nth(index).click()
+  }
+
+  const projectLinks = map.locator('a[href^="#project-"]')
+  const projectTitles = await projectLinks.allTextContents()
+  expect(new Set(projectTitles).size).toBe(projectTitles.length)
+  expect(projectTitles).toEqual(
+    expect.arrayContaining(["SkillVector", "Spendrift", "backendctl", "nodeup"])
+  )
+})
+
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false })
 

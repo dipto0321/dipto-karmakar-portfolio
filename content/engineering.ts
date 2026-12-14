@@ -12,7 +12,6 @@ export const projectTitles = {
   spendrift: "Spendrift",
   backendctl: "backendctl",
   nodeup: "nodeup",
-  portfolio: "diptokarmakar.me",
 } as const
 
 type EvidenceSource =
@@ -21,46 +20,57 @@ type EvidenceSource =
       experience: keyof typeof experienceIds
       contribution?: number
     }
-  | { kind: "Independent"; project: keyof typeof projectTitles }
+  | {
+      kind: "Independent"
+      project: keyof typeof projectTitles
+      caseStudyHeading?: string
+    }
 
 export const engineeringDomains = [
   {
-    title: "Product and Full-Stack Delivery",
+    title: "Product Engineering",
     description:
       "Shipped product workflows across interfaces, service integrations, and application behavior.",
     sources: [
       { kind: "Commercial", experience: "myze" },
       { kind: "Commercial", experience: "chosenmasters" },
-      { kind: "Independent", project: "spendrift" },
     ],
   },
   {
     title: "Backend and Data Engineering",
     description:
-      "Commercial API and data work, supported by an independently built full-stack product.",
+      "Commercial API design and operational data work across backend services.",
     sources: [
       { kind: "Commercial", experience: "kiwibot", contribution: 0 },
       { kind: "Commercial", experience: "anansi", contribution: 0 },
-      { kind: "Independent", project: "spendrift" },
     ],
   },
   {
-    title: "Software Architecture and Modernization",
+    title: "Architecture and Developer Tooling",
     description:
-      "Legacy refactoring, shared component systems, and readable application boundaries.",
+      "Commercial modernization and component systems, alongside independent backend scaffolding and Node.js upgrade tools.",
     sources: [
       { kind: "Commercial", experience: "kiwibot", contribution: 1 },
-      { kind: "Commercial", experience: "proptech" },
+      { kind: "Commercial", experience: "proptech", contribution: 0 },
+      { kind: "Independent", project: "backendctl" },
+      { kind: "Independent", project: "nodeup" },
     ],
   },
   {
-    title: "Real-Time Systems and Integrations",
+    title: "Applied AI",
     description:
-      "Live operational data, payment workflows, and device integrations.",
+      "Optional model-assisted features with bounded context, user review, and predictable local behavior.",
     sources: [
-      { kind: "Commercial", experience: "myze", contribution: 1 },
-      { kind: "Commercial", experience: "proptech", contribution: 2 },
-      { kind: "Commercial", experience: "kiwibot", contribution: 1 },
+      {
+        kind: "Independent",
+        project: "skillVector",
+        caseStudyHeading: "Coaching and trade-offs",
+      },
+      {
+        kind: "Independent",
+        project: "spendrift",
+        caseStudyHeading: "Engineering decision",
+      },
     ],
   },
 ] satisfies { title: string; description: string; sources: EvidenceSource[] }[]

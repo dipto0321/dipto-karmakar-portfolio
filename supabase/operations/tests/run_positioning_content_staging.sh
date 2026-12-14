@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+database_url="${POSITIONING_TEST_DATABASE_URL:?Set this to an isolated local portfolio_positioning_test database}"
+
+python3 - "$database_url" <<'PY'
+import sys
+from urllib.parse import unquote, urlsplit
+
+target = urlsplit(sys.argv[1])
+if target.hostname not in {"localhost", "127.0.0.1", "::1"}:
+    raise SystemExit("Refusing a non-local database; use an isolated local test database")
+if unquote(target.path.lstrip("/")) != "portfolio_positioning_test":
+    raise SystemExit("Database must be named portfolio_positioning_test")
+PY
+
+repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+backup_directory="$(mktemp -d "${TMPDIR:-/tmp}/positioning-migration-test.XXXXXX")"
+trap 'rm -rf "$backup_directory"' EXIT
+
+public_table_count="$(psql -X -v ON_ERROR_STOP=1 "$database_url" -Atc "select count(*) from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'")"
+if [[ "$public_table_count" != "0" ]]; then
+  echo "Refusing non-empty test database: expected no public tables" >&2
+  exit 1
+fi
+
+psql -X -v ON_ERROR_STOP=1 "$database_url" \
+  -f "$repository_root/supabase/operations/tests/positioning_content_staging.sql"
+
+pg_dump "$database_url" --format=custom \
+  --schema=positioning_backup_20261213000001 \
+  --file="$backup_directory/positioning-backup.dump"
+pg_restore --list "$backup_directory/positioning-backup.dump" >/dev/null
+echo "External rollback archive validated"
