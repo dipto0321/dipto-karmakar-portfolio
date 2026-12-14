@@ -28,3 +28,13 @@ Dipto Karmakar's personal portfolio and independent engineering services website
 - Extend regression tests for changed routes, accessibility and failure states. Use isolated fixtures for write paths; never send real notifications in CI.
 - For AI features, verify provider SDK compatibility and terms before selection. Server-side keys, bounded input/output and usage, structured validation, grounded recommendations, prompt-injection tests, consent before handover, no autonomous commercial commitments. Provide non-AI fallback. Do not log raw conversations by default.
 - Update public technical documentation only when needed. Report actual test results and blockers; do not weaken checks to obtain green CI.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

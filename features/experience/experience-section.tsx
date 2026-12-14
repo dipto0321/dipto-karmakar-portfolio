@@ -9,7 +9,34 @@ import type { ExperienceItem } from "@/types/experience"
 function RoleRow({
   role,
   delay,
-}: Readonly<{ role: ExperienceItem; delay: number }>) {
+  compact,
+}: Readonly<{ role: ExperienceItem; delay: number; compact: boolean }>) {
+  const details = (
+    <>
+      <ul className="mt-2 max-w-xl space-y-1.5">
+        {role.impact.map((point) => (
+          <li
+            key={point}
+            className="flex gap-2 text-sm leading-relaxed text-muted-foreground"
+          >
+            <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-accent-cyan/60" />
+            {point}
+          </li>
+        ))}
+      </ul>
+      <ul className="mt-3 flex flex-wrap gap-1.5">
+        {role.technologies.map((tag) => (
+          <li
+            key={tag}
+            className="rounded border border-border bg-secondary/60 px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
+          >
+            {tag}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+
   return (
     <Reveal as="li" delay={delay} className="relative pb-10 pl-8 last:pb-0">
       <span className="absolute top-1.5 left-0 h-2.5 w-2.5 rounded-full border border-accent-cyan bg-background ring-4 ring-background" />
@@ -32,27 +59,16 @@ function RoleRow({
             .join(" · ")}
         </p>
       )}
-      <ul className="mt-2 max-w-xl space-y-1.5">
-        {role.impact.map((point) => (
-          <li
-            key={point}
-            className="flex gap-2 text-sm leading-relaxed text-muted-foreground"
-          >
-            <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-accent-cyan/60" />
-            {point}
-          </li>
-        ))}
-      </ul>
-      <ul className="mt-3 flex flex-wrap gap-1.5">
-        {role.technologies.map((tag) => (
-          <li
-            key={tag}
-            className="rounded border border-border bg-secondary/60 px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
-          >
-            {tag}
-          </li>
-        ))}
-      </ul>
+      {compact ? (
+        <details className="group mt-2">
+          <summary className="min-h-11 w-fit cursor-pointer py-2 text-sm text-accent-cyan underline underline-offset-4">
+            Role details and technologies
+          </summary>
+          {details}
+        </details>
+      ) : (
+        details
+      )}
     </Reveal>
   )
 }
@@ -61,6 +77,14 @@ export async function ExperienceSection() {
   const [{ data: experiences }, { data: about }] = await Promise.all([
     getExperiences(),
     getAboutContent(),
+  ])
+  const compactRoleIds = new Set([
+    "youmewho-full-stack-developer",
+    "chosenmasters-full-stack-developer",
+    "anansi-skills-back-end-developer",
+    "microverse-technical-support-engineer",
+    "microverse-technical-support-engineer-pt",
+    "unipolar-software-developer",
   ])
 
   return (
@@ -107,7 +131,12 @@ export async function ExperienceSection() {
                 className="relative border-l border-border pl-0"
               >
                 {experiences.map((role, i) => (
-                  <RoleRow key={role.id} role={role} delay={i * 80} />
+                  <RoleRow
+                    key={role.id}
+                    role={role}
+                    delay={i * 80}
+                    compact={compactRoleIds.has(role.id)}
+                  />
                 ))}
               </ol>
             ) : (

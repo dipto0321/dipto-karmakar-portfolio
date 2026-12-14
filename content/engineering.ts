@@ -12,7 +12,6 @@ export const projectTitles = {
   spendrift: "Spendrift",
   backendctl: "backendctl",
   nodeup: "nodeup",
-  portfolio: "diptokarmakar.me",
 } as const
 
 type EvidenceSource =
@@ -21,80 +20,57 @@ type EvidenceSource =
       experience: keyof typeof experienceIds
       contribution?: number
     }
-  | { kind: "Independent"; project: keyof typeof projectTitles }
-  | { kind: "Learning"; topic: string; project: keyof typeof projectTitles }
+  | {
+      kind: "Independent"
+      project: keyof typeof projectTitles
+      caseStudyHeading?: string
+    }
 
 export const engineeringDomains = [
   {
     title: "Product Engineering",
     description:
-      "Product flows from the interface through integrations and the API.",
+      "Shipped product workflows across interfaces, service integrations, and application behavior.",
     sources: [
       { kind: "Commercial", experience: "myze" },
       { kind: "Commercial", experience: "chosenmasters" },
-      { kind: "Independent", project: "spendrift" },
     ],
   },
   {
     title: "Backend and Data Engineering",
     description:
-      "Operational queries, role-based APIs, and persistent application data.",
+      "Commercial API design and operational data work across backend services.",
     sources: [
-      { kind: "Commercial", experience: "kiwibot" },
-      { kind: "Commercial", experience: "anansi" },
-      { kind: "Independent", project: "spendrift" },
+      { kind: "Commercial", experience: "kiwibot", contribution: 0 },
+      { kind: "Commercial", experience: "anansi", contribution: 0 },
     ],
   },
   {
-    title: "Software Architecture and Modernization",
+    title: "Architecture and Developer Tooling",
     description:
-      "Legacy refactoring, shared component systems, and readable application boundaries.",
+      "Commercial modernization and component systems, alongside independent backend scaffolding and Node.js upgrade tools.",
     sources: [
       { kind: "Commercial", experience: "kiwibot", contribution: 1 },
-      { kind: "Commercial", experience: "proptech" },
-      { kind: "Independent", project: "portfolio" },
-    ],
-  },
-  {
-    title: "Real-Time Systems and Integrations",
-    description:
-      "Live operational data, payment workflows, and device integrations.",
-    sources: [
-      { kind: "Commercial", experience: "myze", contribution: 1 },
-      { kind: "Commercial", experience: "proptech", contribution: 2 },
-      { kind: "Commercial", experience: "kiwibot", contribution: 1 },
-    ],
-  },
-  {
-    title: "Applied AI",
-    description:
-      "Model-assisted workflows with explicit review and predictable fallback behavior.",
-    sources: [
-      { kind: "Independent", project: "skillVector" },
-      { kind: "Independent", project: "spendrift" },
-      {
-        kind: "Learning",
-        topic: "LLM evaluation and agentic workflows",
-        project: "skillVector",
-      },
-    ],
-  },
-  {
-    title: "Developer Tooling and Automation",
-    description:
-      "Repeatable scaffolding, migration workflows, and release automation.",
-    sources: [
+      { kind: "Commercial", experience: "proptech", contribution: 0 },
       { kind: "Independent", project: "backendctl" },
       { kind: "Independent", project: "nodeup" },
     ],
   },
   {
-    title: "Testing and Engineering Quality",
-    description: "Code review, browser coverage, and regression checks.",
+    title: "Applied AI",
+    description:
+      "Optional model-assisted features with bounded context, user review, and predictable local behavior.",
     sources: [
-      { kind: "Commercial", experience: "microverse" },
-      { kind: "Independent", project: "portfolio" },
-      { kind: "Independent", project: "skillVector" },
+      {
+        kind: "Independent",
+        project: "skillVector",
+        caseStudyHeading: "Coaching and trade-offs",
+      },
+      {
+        kind: "Independent",
+        project: "spendrift",
+        caseStudyHeading: "Engineering decision",
+      },
     ],
   },
 ] satisfies { title: string; description: string; sources: EvidenceSource[] }[]

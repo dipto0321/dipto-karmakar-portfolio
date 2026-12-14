@@ -17,7 +17,7 @@ test.describe("cms content", () => {
     await expect(
       page
         .getByRole("region", { name: /introduction/i })
-        .getByText(/Senior Software Engineer/i)
+        .getByText("Senior Software Engineer", { exact: true })
     ).toBeVisible()
   })
 
@@ -41,6 +41,18 @@ test.describe("cms content", () => {
     await expect(
       aboutSection.getByRole("heading", { level: 3 }).first()
     ).toBeVisible()
+  })
+
+  test("older career details stay available in compact disclosures", async ({
+    page,
+  }) => {
+    const role = page.locator("#role-unipolar-software-developer")
+    await expect(role).toBeVisible()
+    const details = role.locator("xpath=ancestor::li[1]").locator("details")
+    await expect(details).toHaveCount(1)
+    await expect(details).not.toHaveAttribute("open", "")
+    await details.getByText("Role details and technologies").click()
+    await expect(details).toContainText("C#/WPF")
   })
 
   test("footer shows current year and name", async ({ page }) => {

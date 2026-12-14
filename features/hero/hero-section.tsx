@@ -1,4 +1,4 @@
-import { ArrowUpRight, FileText, Mail } from "lucide-react"
+import { ArrowUpRight } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 
@@ -30,14 +30,14 @@ export async function HeroSection() {
             {siteConfig.title}
           </p>
           <p className="mt-6 text-xl font-medium tracking-tight sm:text-3xl">
-            {professionalProfile.identity}
+            Senior software engineer building products and the systems behind them.
           </p>
           <p className="mt-3 max-w-xl leading-relaxed text-pretty text-muted-foreground sm:text-lg">
             {hero?.tagline && hero.tagline !== hero.headline
               ? hero.tagline
               : siteConfig.summary}
           </p>
-          <div className="mt-7 flex flex-wrap items-center gap-2 text-sm font-medium sm:gap-3">
+          <div className="mt-7 flex flex-wrap items-center gap-3 text-sm font-medium">
             <Link
               href={servicesPath}
               className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-3 text-primary-foreground transition-colors hover:bg-primary/85 motion-reduce:transition-none"
@@ -47,35 +47,11 @@ export async function HeroSection() {
             </Link>
             <Link
               href={professionalProfile.recruiterPath}
-              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-3 hover:border-accent-cyan/45"
+              className="inline-flex min-h-11 items-center gap-2 px-2 text-muted-foreground hover:text-foreground"
             >
               Recruiter view{" "}
               <ArrowUpRight className="size-4" aria-hidden="true" />
             </Link>
-            <a
-              href={siteConfig.resumePath}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="View resume (opens in new tab)"
-              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-3 hover:border-accent-cyan/45"
-            >
-              <FileText className="size-4" aria-hidden="true" /> Resume
-            </a>
-            <a
-              href={siteConfig.contact.email}
-              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-3 hover:border-accent-cyan/45"
-            >
-              <Mail className="size-4" aria-hidden="true" /> Email
-            </a>
-            <a
-              href={siteConfig.contact.github}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="GitHub profile (opens in new tab)"
-              className="inline-flex min-h-11 items-center rounded-md px-2 text-muted-foreground hover:text-foreground"
-            >
-              GitHub
-            </a>
           </div>
         </div>
 

@@ -36,24 +36,22 @@ export async function EngineeringMap() {
       const project = projects?.find(
         (item) => item.title === projectTitles[source.project]
       )
-      if (source.kind === "Learning") {
-        return [
-          {
-            kind: source.kind,
-            title: source.topic,
-            ...(project && {
-              relatedProject: project.title,
-              href: `#project-${project.id}`,
-            }),
-          },
-        ]
-      }
+      const caseStudy =
+        "caseStudyHeading" in source
+          ? project?.caseStudy.find(
+              ({ heading }) => heading === source.caseStudyHeading
+            )
+          : undefined
       return project
         ? [
             {
               kind: source.kind,
               title: project.title,
-              detail: project.architectureHighlights[0],
+              detail: caseStudy
+                ? [project.architectureHighlights[0], caseStudy.body]
+                    .filter(Boolean)
+                    .join(" ")
+                : project.architectureHighlights[0],
               href: `#project-${project.id}`,
             },
           ]
@@ -76,8 +74,8 @@ export async function EngineeringMap() {
           Engineering map
         </h2>
         <p className="mt-3 max-w-xl text-muted-foreground">
-          Explore the commercial work, independent projects, and ongoing
-          learning behind each capability.
+          Explore the commercial work and independent projects behind each
+          capability.
         </p>
         {(!roles || !projects) && (
           <div className="mt-5">

@@ -7,12 +7,23 @@ test.describe("links", () => {
     await page.goto("/")
   })
 
-  test("resume button points to the PDF, opens in a new tab, and the file returns 200", async ({
+  test("recruiter view provides a working résumé download", async ({
     page,
   }) => {
-    const link = page.getByRole("link", { name: /view resume/i })
+    await page
+      .getByRole("region", { name: /introduction/i })
+      .getByRole("link", { name: "Recruiter view" })
+      .click()
+    const link = page.getByRole("link", { name: "Download résumé (PDF)" })
     await expect(link).toHaveAttribute("href", siteConfig.resumePath)
-    await expect(link).toHaveAttribute("target", "_blank")
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      link.click(),
+    ])
+    expect(download.suggestedFilename()).toBe(
+      siteConfig.resumePath.split("/").at(-1)
+    )
 
     const response = await page.request.get(siteConfig.resumePath)
     expect(response.status()).toBe(200)
@@ -24,23 +35,18 @@ test.describe("links", () => {
     expect(legacy.headers()["location"]).toBe(siteConfig.resumePath)
   })
 
-  test("hero email link uses mailto: and targets the correct address", async ({
+  test("hero keeps client and recruiter journeys as its two CTAs", async ({
     page,
   }) => {
     const hero = page.getByRole("region", { name: /introduction/i })
-    // The link has visible text "Email" (icon + label)
-    const emailLink = hero.getByRole("link", { name: /^Email$/i })
-    const href = await emailLink.getAttribute("href")
-    expect(href).toMatch(/^mailto:/)
-    expect(href).toContain("diptokmk47@gmail.com")
-  })
-
-  test("hero GitHub link points to the correct profile and opens in a new tab", async ({
-    page,
-  }) => {
-    const link = page.getByRole("link", { name: /github profile/i })
-    await expect(link).toHaveAttribute("href", "https://github.com/dipto0321")
-    await expect(link).toHaveAttribute("target", "_blank")
+    const heroLinks = hero.getByRole("link")
+    await expect(heroLinks).toHaveCount(2)
+    await expect(
+      hero.getByRole("link", { name: "Work with me" })
+    ).toHaveAttribute("href", "/work-with-me")
+    await expect(
+      hero.getByRole("link", { name: "Recruiter view" })
+    ).toHaveAttribute("href", "/recruiter")
   })
 
   test("contact section links are not placeholder hashes", async ({ page }) => {

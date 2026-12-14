@@ -46,12 +46,6 @@ export function ContactSection() {
             <p className="mt-5 max-w-lg leading-relaxed text-pretty text-muted-foreground">
               {professionalProfile.availability}
             </p>
-            <p className="mt-3 max-w-lg leading-relaxed text-pretty text-muted-foreground">
-              I’m interested in software, full-stack, backend, and product
-              engineering roles, including AI-native and forward deployed
-              engineering opportunities.
-            </p>
-
             <a
               href={siteConfig.contact.email}
               className="group mt-8 inline-flex items-center gap-2 rounded-md bg-primary px-5 py-3 font-medium text-primary-foreground transition-colors hover:bg-primary/90"
