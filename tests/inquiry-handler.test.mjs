@@ -11,6 +11,7 @@ const payload = {
   description: "Improve our TypeScript product workflow.",
   consent: true,
   website: "",
+  "cf-turnstile-response": "synthetic",
 }
 
 function dependencies(overrides = {}) {
@@ -28,6 +29,14 @@ function dependencies(overrides = {}) {
     setInquiryDelivery: async () => true,
     sendInquiryNotification: async () => ({ status: "sent" }),
     email: "hello@example.com",
+    hostname: "portfolio.example",
+    turnstileSecret: "mock-secret",
+    siteverifyFetch: async () =>
+      Response.json({
+        success: true,
+        hostname: "portfolio.example",
+        action: "inquiry",
+      }),
     supabaseSecret: "test-secret",
     notificationConfig: {
       apiKey: "test-key",
@@ -255,4 +264,116 @@ test("does not let a stale failure overwrite a confirmed notification", async ()
   )
   assert.equal(changed, false)
   assert.equal(status, "sent")
+})
+
+test("rejects missing, oversized, replayed, misbound and unverifiable challenges before storage", async () => {
+  for (const [token, result, status] of [
+    [undefined, null, 403],
+    ["x".repeat(2049), null, 403],
+    ["used", { success: false, "error-codes": ["timeout-or-duplicate"] }, 403],
+    [
+      "wrong",
+      { success: true, hostname: "evil.example", action: "inquiry" },
+      403,
+    ],
+    [
+      "wrong",
+      { success: true, hostname: "portfolio.example", action: "login" },
+      403,
+    ],
+    ["timeout", null, 503],
+    ["down", new Response(null, { status: 503 }), 503],
+  ]) {
+    let checks = 0
+    const handler = createInquiryHandler(
+      dependencies({
+        siteverifyFetch: async () => {
+          checks++
+          if (!result) throw Error("secret")
+          return result instanceof Response ? result : Response.json(result)
+        },
+        storeInquiry: async () => assert.fail("unexpected write"),
+      })
+    )
+    const response = await handler(
+      makeRequest({ body: { ...payload, "cf-turnstile-response": token } })
+    )
+    assert.equal(response.status, status)
+    assert.equal(checks, token && token.length <= 2048 ? 1 : 0)
+  }
+})
+
+test("missing secret and exhausted quota fail closed", async () => {
+  for (const [overrides, status] of [
+    [{ turnstileSecret: undefined }, 503],
+    [
+      {
+        storeInquiry: async () => ({ ok: false, code: "INQUIRY_GLOBAL_LIMIT" }),
+      },
+      429,
+    ],
+  ]) {
+    const handler = createInquiryHandler(
+      dependencies({
+        claimInquiryDelivery: async () => assert.fail(),
+        ...overrides,
+      })
+    )
+    assert.equal((await handler(makeRequest())).status, status)
+  }
+})
+
+test("no send without a reserved attempt and approved configuration", async () => {
+  for (const overrides of [
+    { notificationConfig: {}, claimInquiryDelivery: async () => assert.fail() },
+    { claimInquiryDelivery: async () => null },
+    {
+      claimInquiryDelivery: async () => ({ claimed: false, status: "failed" }),
+    },
+  ]) {
+    const handler = createInquiryHandler(
+      dependencies({
+        sendInquiryNotification: async () => assert.fail(),
+        ...overrides,
+      })
+    )
+    assert.equal(
+      (await (await handler(makeRequest())).json()).delivery,
+      "needs_email"
+    )
+  }
+})
+
+test("form submissions require Siteverify and never persist tokens", async () => {
+  const handler = createInquiryHandler(
+    dependencies({
+      siteverifyFetch: async (url, init) => {
+        assert.equal(
+          url,
+          "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+        )
+        assert.equal(init.body.get("response"), "synthetic")
+        assert.equal(init.body.get("secret"), "mock-secret")
+        assert.equal(init.redirect, "error")
+        return Response.json({
+          success: true,
+          hostname: "portfolio.example",
+          action: "inquiry",
+        })
+      },
+      storeInquiry: async (_, data) => {
+        assert.equal("cf-turnstile-response" in data, false)
+        return dependencies().storeInquiry()
+      },
+    })
+  )
+  const data = new URLSearchParams({ ...payload, consent: "on" })
+  const request = () =>
+    makeRequest({
+      body: data.toString(),
+      extraHeaders: { "Content-Type": "application/x-www-form-urlencoded" },
+    })
+  assert.equal((await handler(request())).status, 201)
+  data.delete("cf-turnstile-response")
+  assert.equal((await handler(request())).status, 403)
 })

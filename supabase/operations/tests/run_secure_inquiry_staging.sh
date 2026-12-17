@@ -31,17 +31,18 @@ psql -X -v ON_ERROR_STOP=1 "$database_url" \
 psql -X -v ON_ERROR_STOP=1 "$database_url" \
   -f "$repository_root/supabase/migrations/20261214000001_secure_client_inquiries.sql"
 psql -X -v ON_ERROR_STOP=1 "$database_url" \
+  -f "$repository_root/supabase/migrations/20261217000001_inquiry_guards.sql" \
   -f "$repository_root/supabase/operations/tests/client_inquiry_security.sql"
 
 echo "Checking concurrent notification claims serialize to one active worker"
 inquiry_id="$(psql -X -v ON_ERROR_STOP=1 "$database_url" -At \
   -f "$repository_root/supabase/operations/tests/client_inquiry_concurrency_seed.sql")"
 psql -X -v ON_ERROR_STOP=1 -A -t -F '|' "$database_url" \
-  -c "begin; select * from public.claim_client_inquiry_delivery('$inquiry_id', '81e3cffc-7ae5-49c2-a4c1-9705c8a5cf21'); select pg_sleep(0.5); commit" \
+  -c "begin; select * from public.claim_client_inquiry_delivery_v2('$inquiry_id', '81e3cffc-7ae5-49c2-a4c1-9705c8a5cf21'); select pg_sleep(0.5); commit" \
   >"$backup_directory/claim-first.log" &
 first_claim_pid=$!
 psql -X -v ON_ERROR_STOP=1 -A -t -F '|' "$database_url" \
-  -c "begin; select * from public.claim_client_inquiry_delivery('$inquiry_id', '91e3cffc-7ae5-49c2-a4c1-9705c8a5cf21'); select pg_sleep(0.5); commit" \
+  -c "begin; select * from public.claim_client_inquiry_delivery_v2('$inquiry_id', '91e3cffc-7ae5-49c2-a4c1-9705c8a5cf21'); select pg_sleep(0.5); commit" \
   >"$backup_directory/claim-second.log" &
 second_claim_pid=$!
 wait "$first_claim_pid"
@@ -53,6 +54,21 @@ if [[ "$claimed_count" != "1" || "$rejected_count" != "1" ]]; then
   echo "Expected one notification lease claimant and one concurrent observer" >&2
   exit 1
 fi
+
+echo "Checking distinct clients racing for the last global submission"
+psql -X -v ON_ERROR_STOP=1 "$database_url" -c "update public.inquiry_guard set submissions=array_fill(now(),array[99])"
+for client in a b; do
+  psql -X -v ON_ERROR_STOP=1 "$database_url" -At \
+    -c "begin; select was_created from public.submit_client_inquiry_v2(gen_random_uuid(),'Synthetic Client','race@example.test','other','Synthetic submission for global quota testing.',null,null,null,true,repeat('$client',64)); select pg_sleep(0.3); commit" \
+    >"$backup_directory/$client.log" 2>&1 &
+  if [[ "$client" == a ]]; then first=$!; else second=$!; fi
+done
+wait "$first" || grep -q INQUIRY_GLOBAL_LIMIT "$backup_directory/a.log"
+wait "$second" || grep -q INQUIRY_GLOBAL_LIMIT "$backup_directory/b.log"
+[[ "$(grep -h '^t$' "$backup_directory"/{a,b}.log | wc -l)" -eq 1 ]]
+psql -X -v ON_ERROR_STOP=1 "$database_url" \
+  -f "$repository_root/supabase/operations/tests/client_inquiry_limits.sql" \
+  -f "$repository_root/supabase/operations/20261217000001_inquiry_guards_rollback.sql"
 
 echo "Checking rollback preserves existing inquiries"
 if psql -X -v ON_ERROR_STOP=1 "$database_url" \
