@@ -41,6 +41,11 @@ export default function PrivacyPage() {
             automated decisions.
           </p>
           <p>
+            When the secure form is enabled, Cloudflare Turnstile checks your
+            browser for signs of automated abuse. I verify its temporary token
+            before saving your inquiry. You can also email me directly.
+          </p>
+          <p>
             Inquiry records are stored in a private Supabase database with no
             public read access. If email notifications are configured, the
             submitted details are also processed by Resend to notify me. The
