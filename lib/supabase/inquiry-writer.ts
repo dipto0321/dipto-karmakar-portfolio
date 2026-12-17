@@ -38,16 +38,19 @@ export async function claimInquiryDelivery(
   leaseToken: string
 ): Promise<{
   claimed: boolean
-  status: StoredInquiry["delivery_status"]
+  status: StoredInquiry["delivery_status"] | "blocked"
 } | null> {
   if (!inquiryClient) return null
   const { data, error } = await inquiryClient.rpc(
-    "claim_client_inquiry_delivery",
+    "claim_client_inquiry_delivery_v2",
     { p_inquiry_id: inquiryId, p_lease_token: leaseToken }
   )
   if (error) return null
   const claim = (Array.isArray(data) ? data[0] : data) as
-    | { claimed: boolean; delivery_status: StoredInquiry["delivery_status"] }
+    | {
+        claimed: boolean
+        delivery_status: StoredInquiry["delivery_status"] | "blocked"
+      }
     | undefined
   if (typeof claim?.claimed !== "boolean" || !claim.delivery_status) return null
   return { claimed: claim.claimed, status: claim.delivery_status }
@@ -60,7 +63,7 @@ export async function storeInquiry(
 ): Promise<StoreInquiryResult> {
   if (!inquiryClient) return { ok: false, code: "not_configured" }
 
-  const { data, error } = await inquiryClient.rpc("submit_client_inquiry", {
+  const { data, error } = await inquiryClient.rpc("submit_client_inquiry_v2", {
     p_idempotency_key: idempotencyKey,
     p_name: payload.name,
     p_email: payload.email,
