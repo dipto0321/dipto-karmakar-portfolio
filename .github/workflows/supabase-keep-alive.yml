@@ -9,6 +9,9 @@ on:
   # Allows manual triggering from the GitHub Actions tab for testing.
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   ping:
     name: Ping Supabase keep-alive endpoint
