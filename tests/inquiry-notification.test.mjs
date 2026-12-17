@@ -50,7 +50,7 @@ test("sends a plain-text, idempotent owner notification", async () => {
     captured.init.headers["Idempotency-Key"],
     `client-inquiry/${inquiry.idempotencyKey}`
   )
-  assert.equal(captured.body.to[0], "owner@example.com")
+  assert.deepEqual(captured.body.to, ["owner@example.com"])
   assert.equal(captured.body.reply_to, "avery@example.com")
   assert.match(captured.body.text, /Improve our TypeScript product workflow/)
   assert.equal("html" in captured.body, false)

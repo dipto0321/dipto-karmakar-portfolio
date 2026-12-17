@@ -1,6 +1,7 @@
 "use client"
 
-import { useRef, useState, type FormEvent } from "react"
+import Script from "next/script"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import Link from "next/link"
 
 import { siteConfig } from "@/content/site"
@@ -35,7 +36,69 @@ const services = [
 const directEmail = siteConfig.contact.email
 const emailAddress = directEmail.replace("mailto:", "")
 
+type Turnstile = {
+  render: (element: HTMLElement, options: Record<string, unknown>) => string
+  remove: (id: string) => void
+}
+
+function Challenge({
+  siteKey,
+  onToken,
+}: {
+  siteKey: string
+  onToken: (token: string) => void
+}) {
+  const container = useRef<HTMLDivElement>(null)
+  const [ready, setReady] = useState(false)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    const api = (window as Window & { turnstile?: Turnstile }).turnstile
+    if (!ready || !container.current || !api) return
+    const id = api.render(container.current, {
+      sitekey: siteKey,
+      action: "inquiry",
+      size: "flexible",
+      callback: (token: string) => {
+        setFailed(false)
+        onToken(token)
+      },
+      "expired-callback": () => onToken(""),
+      "error-callback": () => {
+        onToken("")
+        setFailed(true)
+      },
+    })
+    return () => api.remove(id)
+  }, [ready, siteKey, onToken])
+  return (
+    <>
+      <Script
+        src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+        onReady={() => setReady(true)}
+        onError={() => setFailed(true)}
+      />
+      <div ref={container} />
+      {failed && (
+        <p role="alert">Verification unavailable. Please email me directly.</p>
+      )}
+    </>
+  )
+}
+
 export function InquiryForm() {
+  const [siteKey, setSiteKey] = useState<string | null>(null)
+  const [token, setToken] = useState("")
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch("/api/inquiries?widget", { signal: controller.signal })
+      .then(async (response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (typeof data?.siteKey === "string") setSiteKey(data.siteKey)
+      })
+      .catch(() => setSiteKey(null))
+    return () => controller.abort()
+  }, [])
   const formRef = useRef<HTMLFormElement>(null)
   const idempotencyKey = useRef<string | null>(null)
   const [state, setState] = useState<SubmissionState>("idle")
@@ -44,11 +107,18 @@ export function InquiryForm() {
 
   async function submitInquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (state === "pending" || state === "sent" || state === "recovered") return
+    if (
+      !token ||
+      state === "pending" ||
+      state === "sent" ||
+      state === "recovered"
+    )
+      return
 
     const form = event.currentTarget
     const data = new FormData(form)
     const payload: Record<string, unknown> = Object.fromEntries(data.entries())
+    payload["cf-turnstile-response"] = token
     payload.consent = data.has("consent")
     idempotencyKey.current ??= crypto.randomUUID()
     setState("pending")
@@ -132,6 +202,9 @@ export function InquiryForm() {
         "I could not reach the secure inquiry service. Please try again or email me directly."
       )
       setState("error")
+    } finally {
+      setToken("")
+      setAttempt((value) => value + 1)
     }
   }
 
@@ -319,11 +392,24 @@ export function InquiryForm() {
           )}
         </div>
 
+        {siteKey ? (
+          state !== "sent" &&
+          state !== "recovered" && (
+            <Challenge key={attempt} siteKey={siteKey} onToken={setToken} />
+          )
+        ) : (
+          <p className="text-sm">
+            The secure form is unavailable. Please email me directly.
+          </p>
+        )}
         <button
           type="button"
           onClick={() => formRef.current?.requestSubmit()}
           disabled={
-            state === "pending" || state === "sent" || state === "recovered"
+            !token ||
+            state === "pending" ||
+            state === "sent" ||
+            state === "recovered"
           }
           className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait disabled:opacity-70"
         >

@@ -70,6 +70,7 @@ export async function sendInquiryNotification(
         subject: `Website inquiry: ${serviceLabels[payload.service]}`,
         text,
       }),
+      redirect: "error",
       signal: AbortSignal.timeout(4000),
     })
 
