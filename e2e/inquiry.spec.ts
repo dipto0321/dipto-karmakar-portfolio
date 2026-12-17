@@ -2,6 +2,18 @@ import { expect, test } from "@playwright/test"
 
 import { servicesPath, siteConfig } from "../content/site"
 
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/inquiries?widget", (route) =>
+    route.fulfill({ json: { siteKey: "fixture" } })
+  )
+  await page.route("https://challenges.cloudflare.com/**", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: 'window.turnstile={render(el,options){options.callback("synthetic-token");return "id"},remove(){}}',
+    })
+  )
+})
+
 async function completeInquiry(page: import("@playwright/test").Page) {
   await page.getByLabel("Your name").fill("Synthetic Client")
   await page.getByLabel("Email address").fill("client@example.test")
@@ -43,6 +55,7 @@ test("secure inquiry submits accessible form data with an idempotency key", asyn
     email: "client@example.test",
     service: "modernization",
     consent: true,
+    "cf-turnstile-response": "synthetic-token",
   })
   expect(idempotencyKey).toMatch(
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -225,11 +238,9 @@ test("no-JavaScript visitors get an explicit email fallback and no form POST", a
   await expect(
     form.getByRole("button", { name: "Send inquiry" })
   ).toHaveAttribute("type", "button")
-  const fallback = page
-    .locator("noscript")
-    .getByRole("link", {
-      name: `Email ${siteConfig.contact.email.replace("mailto:", "")}`,
-    })
+  const fallback = page.locator("noscript").getByRole("link", {
+    name: `Email ${siteConfig.contact.email.replace("mailto:", "")}`,
+  })
   await expect(fallback).toHaveAttribute(
     "href",
     `${siteConfig.contact.email}?subject=Engineering%20project%20inquiry`
@@ -238,8 +249,23 @@ test("no-JavaScript visitors get an explicit email fallback and no form POST", a
     page.getByText(/This secure form needs JavaScript/)
   ).toBeVisible()
 
-  await form.getByRole("button", { name: "Send inquiry" }).click()
+  await expect(
+    form.getByRole("button", { name: "Send inquiry" })
+  ).toBeDisabled()
   expect(page.url()).not.toContain("?")
   expect(requests.some((url) => url.includes("/api/inquiries"))).toBe(false)
   await context.close()
+})
+
+test("disabled intake keeps direct email available", async ({ page }) => {
+  await page.unroute("**/api/inquiries?widget")
+  const response = page.waitForResponse("**/api/inquiries?widget")
+  await page.goto(servicesPath)
+  expect(await (await response).json()).toEqual({ siteKey: null })
+  await expect(
+    page.getByRole("button", { name: "Send inquiry" })
+  ).toBeDisabled()
+  await expect(
+    page.getByText("The secure form is unavailable. Please email me directly.")
+  ).toBeVisible()
 })
