@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto"
 import { isIP } from "node:net"
 
+import { verifyTurnstile } from "./turnstile.ts"
 import { validateInquiry } from "./validation.ts"
 import type { InquiryPayload, InquiryValidation } from "./validation.ts"
 import type {
@@ -41,7 +42,7 @@ type Dependencies = {
   claimInquiryDelivery: (
     inquiryId: string,
     leaseToken: string
-  ) => Promise<{ claimed: boolean; status: DeliveryStatus } | null>
+  ) => Promise<{ claimed: boolean; status: DeliveryStatus | "blocked" } | null>
   setInquiryDelivery: (
     inquiryId: string,
     leaseToken: string,
@@ -52,6 +53,9 @@ type Dependencies = {
     config: NotificationConfig
   ) => Promise<NotificationResult>
   email: string
+  turnstileSecret?: string
+  hostname: string
+  siteverifyFetch?: typeof fetch
   supabaseSecret?: string
   notificationConfig: NotificationConfig
   deployment: "vercel" | "local" | "unsupported"
@@ -152,6 +156,7 @@ function isSameOrigin(request: Request) {
 
 function formDataToPayload(data: URLSearchParams) {
   return {
+    "cf-turnstile-response": data.get("cf-turnstile-response"),
     name: data.get("name"),
     email: data.get("email"),
     service: data.get("service"),
@@ -302,6 +307,33 @@ export function createInquiryHandler(dependencies: Dependencies) {
         503,
         json
       )
+    const origin = new URL(request.headers.get("origin")!)
+    if (
+      origin.hostname !== dependencies.hostname ||
+      (dependencies.deployment !== "local" && origin.protocol !== "https:")
+    )
+      return respond(
+        { ok: false, message: "This inquiry could not be accepted." },
+        403,
+        json
+      )
+    const verification = await verifyTurnstile(
+      typeof input === "object" && input
+        ? Reflect.get(input, "cf-turnstile-response")
+        : null,
+      dependencies.turnstileSecret,
+      dependencies.hostname,
+      dependencies.siteverifyFetch
+    )
+    if (verification !== 200)
+      return respond(
+        {
+          ok: false,
+          message: "Verification failed. Please retry or email me directly.",
+        },
+        verification,
+        json
+      )
     const rateLimitHash = createHmac("sha256", dependencies.supabaseSecret)
       .update(`client-inquiry-ip:${ip}`)
       .digest("hex")
@@ -312,6 +344,16 @@ export function createInquiryHandler(dependencies: Dependencies) {
       rateLimitHash
     )
     if (!stored.ok) {
+      if (stored.code === "INQUIRY_GLOBAL_LIMIT")
+        return respond(
+          {
+            ok: false,
+            message:
+              "The daily inquiry limit was reached. Please email me directly.",
+          },
+          429,
+          json
+        )
       if (stored.code.includes("INQUIRY_RATE_LIMITED"))
         return respond(
           {
@@ -353,12 +395,16 @@ export function createInquiryHandler(dependencies: Dependencies) {
     if (inquiry.delivery_status === "recovered")
       return respond({ ok: true, delivery: "recovered" }, 201, json)
 
+    const { apiKey, from, to } = dependencies.notificationConfig
+    if (!apiKey || !from || !to)
+      return respond({ ok: true, delivery: "needs_email" }, 201, json)
     const leaseToken = randomUUID()
     const claim = await dependencies.claimInquiryDelivery(
       inquiry.inquiry_id,
       leaseToken
     )
-    if (!claim) return respond({ ok: true, delivery: "needs_email" }, 201, json)
+    if (!claim || (claim.claimed && claim.status !== "sending"))
+      return respond({ ok: true, delivery: "needs_email" }, 201, json)
     if (!claim.claimed) {
       return respond(
         {
