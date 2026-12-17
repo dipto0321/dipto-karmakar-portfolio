@@ -42,3 +42,4 @@ session-*.md
 docs/personality.md
 docs/*.pdf
 docs/planning/
+.portfolio-workflow.local.json
