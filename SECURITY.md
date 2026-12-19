@@ -9,5 +9,5 @@ Reports are reviewed by the site owner on a best-effort basis. There is no publi
 ## Scope notes
 
 - Public CMS reads are anonymous and read-only (row level security); no public lead data is exposed.
-- Inquiry submissions are validated server-side, rate-limited, and stored privately with no public read path.
+- Work With Me provides a direct email link. The former submission and dashboard routes are retired. Historical private records remain protected by RLS and revoked table grants.
 - Server-only credentials are never shipped to the browser.

@@ -74,7 +74,7 @@ test("services show linked commercial experience and an independent case study",
   await expect(page.locator(href!.slice(1))).toBeInViewport()
 })
 
-test("mobile navigation and inquiry are usable with the keyboard", async ({
+test("mobile navigation and project contact are usable with the keyboard", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 740 })
@@ -90,42 +90,120 @@ test("mobile navigation and inquiry are usable with the keyboard", async ({
   await page.keyboard.press("Enter")
   await expect(page).toHaveURL(servicesPath)
   await expect(toggle).toHaveAttribute("aria-expanded", "false")
-  const inquiryLink = page.getByRole("link", {
-    name: "Start a project inquiry",
+  const contactLink = page.getByRole("link", {
+    name: "Discuss your project",
   })
-  await inquiryLink.focus()
+  await contactLink.focus()
   await page.keyboard.press("Enter")
-  const inquiry = page.getByRole("region", {
+  const contact = page.getByRole("region", {
     name: "Tell me about your project",
   })
-  await expect(inquiry).toBeFocused()
+  await expect(contact).toBeFocused()
   await expect(page).toHaveURL(`${servicesPath}#inquiry`)
   const scrollWidth = await page.evaluate(
     () => document.documentElement.scrollWidth
   )
   expect(scrollWidth).toBeLessThanOrEqual(320)
+  await page.keyboard.press("Tab")
+  const email = contact.getByRole("link", {
+    name: siteConfig.contact.email.replace("mailto:", ""),
+    exact: true,
+  })
+  await expect(email).toBeFocused()
+  await expect(email).toHaveAttribute(
+    "href",
+    `${siteConfig.contact.email}?subject=Engineering%20project%20inquiry`
+  )
+  expect((await email.boundingBox())!.height).toBeGreaterThanOrEqual(44)
 })
 
-test.describe("email inquiry without JavaScript", () => {
+test.describe("direct project email without JavaScript", () => {
   test.use({ javaScriptEnabled: false })
 
   test("shows a copyable address and a mailto link with a project subject", async ({
     page,
   }) => {
     await page.goto(servicesPath)
-    await page.getByRole("link", { name: "Start a project inquiry" }).click()
-    const inquiry = page.getByRole("region", {
+    await page.getByRole("link", { name: "Discuss your project" }).click()
+    const contact = page.getByRole("region", {
       name: "Tell me about your project",
     })
     const address = siteConfig.contact.email.replace("mailto:", "")
     await expect(
-      inquiry.getByRole("link", { name: address, exact: true })
+      contact.getByRole("link", { name: address, exact: true })
     ).toHaveAttribute(
       "href",
       `${siteConfig.contact.email}?subject=Engineering%20project%20inquiry`
     )
     await expect(
-      inquiry.getByText("What to include in your email")
+      contact.getByText("What to include in your email")
     ).toBeVisible()
+    await expect(page.locator("form")).toHaveCount(0)
+    await expect(
+      page.getByRole("button", { name: "Send inquiry" })
+    ).toHaveCount(0)
   })
+})
+
+test("project contact uses email alone and remains responsive", async ({
+  page,
+}) => {
+  const requests: string[] = []
+  page.on("request", (request) => requests.push(request.url()))
+  await page.goto(servicesPath)
+  await page.getByRole("link", { name: "Discuss your project" }).click()
+  const contact = page.getByRole("region", {
+    name: "Tell me about your project",
+  })
+  await expect(
+    contact.getByRole("link", {
+      name: siteConfig.contact.email.replace("mailto:", ""),
+      exact: true,
+    })
+  ).toHaveAttribute(
+    "href",
+    `${siteConfig.contact.email}?subject=Engineering%20project%20inquiry`
+  )
+  await expect(page.locator("form, input, textarea")).toHaveCount(0)
+  await expect(page.getByText("Your inquiry is saved")).toHaveCount(0)
+  for (const width of [320, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width)
+    await expect(contact.getByRole("link")).toBeVisible()
+    await contact.screenshot({
+      path: test.info().outputPath(`project-contact-${width}.png`),
+    })
+  }
+  expect(
+    requests.some(
+      (url) =>
+        url.includes("/api/inquiries") ||
+        url.includes("challenges.cloudflare.com")
+    )
+  ).toBe(false)
+  await page.getByRole("link", { name: "Privacy" }).click()
+  await expect(page).toHaveURL("/privacy")
+  await expect(
+    page.getByRole("heading", { name: "Contact by email" })
+  ).toBeVisible()
+  await expect(
+    page.getByText(/Resend|Turnstile|notification was sent/i)
+  ).toHaveCount(0)
+})
+
+test("retired form and dashboard endpoints are absent", async ({ request }) => {
+  for (const path of [
+    "/api/inquiries",
+    "/api/inquiries?widget",
+    "/admin/inquiries",
+  ]) {
+    expect((await request.get(path)).status()).toBe(404)
+    expect(
+      (
+        await request.post(path, { data: { name: "Synthetic record" } })
+      ).status()
+    ).toBe(404)
+  }
 })

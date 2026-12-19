@@ -1,3 +1,5 @@
+import Link from "next/link"
+
 import { siteConfig } from "@/content/site"
 
 export function SiteFooter() {
@@ -7,9 +9,17 @@ export function SiteFooter() {
         <p className="font-mono text-xs text-muted-foreground">
           © {new Date().getFullYear()} {siteConfig.name}
         </p>
-        <p className="font-mono text-xs text-muted-foreground">
-          {siteConfig.title}
-        </p>
+        <div className="flex flex-wrap items-center justify-center gap-x-5">
+          <p className="font-mono text-xs text-muted-foreground">
+            {siteConfig.title}
+          </p>
+          <Link
+            href="/privacy"
+            className="inline-flex min-h-11 items-center font-mono text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          >
+            Privacy
+          </Link>
+        </div>
       </div>
     </footer>
   )

@@ -9,13 +9,12 @@
     "start": "next start",
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
-    "typecheck": "tsc --noEmit",
-    "test:inquiry": "node --experimental-strip-types --test tests/inquiry-*.test.mjs",
-    "test:inquiry:db": "bash supabase/operations/tests/run_secure_inquiry_staging.sh",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test:security": "node --experimental-strip-types --test tests/security-*.test.mjs",
+    "test:legacy-schema": "bash supabase/operations/tests/run_secure_inquiry_staging.sh",
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.117.3",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
