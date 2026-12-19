@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+env:
+  NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:55482
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: local-public-fixture
+
 jobs:
   ci:
     name: Typecheck · Lint · Build
@@ -38,11 +42,13 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Start synthetic CMS
+        run: |
+          node e2e/fixtures/cms.mjs &
+          curl --fail --retry 5 --retry-connrefused --silent http://127.0.0.1:55482/rest/v1/hero_content > /dev/null
+
       - name: Build
         run: pnpm build
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
 
   e2e:
     name: Playwright E2E
@@ -68,17 +74,16 @@ jobs:
       - name: Install Playwright browsers
         run: pnpm exec playwright install --with-deps chromium
 
+      - name: Start synthetic CMS
+        run: |
+          node e2e/fixtures/cms.mjs &
+          curl --fail --retry 5 --retry-connrefused --silent http://127.0.0.1:55482/rest/v1/hero_content > /dev/null
+
       - name: Build
         run: pnpm build
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
 
       - name: Run Playwright tests
         run: pnpm test:e2e
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
 
       - name: Upload Playwright report
         uses: actions/upload-artifact@v7
@@ -109,11 +114,13 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Start synthetic CMS
+        run: |
+          node e2e/fixtures/cms.mjs &
+          curl --fail --retry 5 --retry-connrefused --silent http://127.0.0.1:55482/rest/v1/hero_content > /dev/null
+
       - name: Build
         run: pnpm build
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
 
       - name: Run Lighthouse CI
         run: pnpm dlx @lhci/cli@0.14.x autorun
