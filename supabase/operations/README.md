@@ -138,13 +138,22 @@ approval and a reviewed deployment/auth configuration.
 
 Apply the existing inquiry migrations first, then
 `20261219000001_private_inquiry_inbox.sql` in the isolated project.
-In local Supabase Auth, manually create the owner with a strong password,
-disable signup, anonymous sign-in and email/reset flows, and record the user's
-UUID. As the database owner, provision the same UUID:
+In local Supabase Auth, keep the email provider enabled
+(`[auth.email] enabled = true`), block public signup
+(`[auth] enable_signup = false`) and keep anonymous sign-in disabled
+(`enable_anonymous_sign_ins = false`). Then manually create the owner with a
+strong password and record the user's UUID. Do not disable the email provider:
+owner password sign-in then fails with `email_provider_disabled` (HTTP 422).
+`enable_signup` under `[auth]` only blocks new accounts; existing owners can
+still sign in. As the database owner, provision the same UUID:
 
 ```sql
 insert into inquiry_admin.owner(user_id) values ('<local owner UUID>');
 ```
+
+Recent Supabase CLI versions name the local mail catcher section
+`[local_smtp]`; the older `[inbucket]` section is not recognized. Run
+`supabase config validate` after editing `supabase/config.toml`.
 
 Set the four server-only environment values, restart the app and open
 `http://localhost:3000/admin/inquiries`. Sign in with the local owner's
