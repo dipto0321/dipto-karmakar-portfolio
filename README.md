@@ -61,14 +61,14 @@ types/            # shared TypeScript types
 
 ## CI
 
-GitHub Actions runs **typecheck → lint → build** on pushes and pull requests to `main`, and Playwright on pull requests.
+GitHub Actions runs **typecheck → lint → security tests → build** on pushes and pull requests to `main`, and Playwright on pull requests.
 A **Lighthouse CI** job runs on PRs and enforces accessibility ≥ 90 and SEO ≥ 90.
 
-Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` as repository secrets before the first CI run.
+CI uses a synthetic local CMS fixture. Run `pnpm test:security` for the reusable request safeguards. The historical database migration and rollback checks are documented in [Supabase operations](supabase/operations/README.md).
 
 ## Deploy
 
-Deploys to Vercel. Add the two environment variables above in the Vercel project settings.
+The portfolio currently uses Vercel. Hosting eligibility must be independently verified before any business integration is enabled. Work With Me uses direct email.
 
 ### Engineering showcase rollout
 

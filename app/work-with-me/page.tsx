@@ -1,8 +1,7 @@
 import type { Metadata } from "next"
-import { ArrowDown } from "lucide-react"
+import { ArrowDown, Mail } from "lucide-react"
 
 import { servicesPath, siteConfig } from "@/content/site"
-import { InquiryForm } from "@/features/contact/inquiry-form"
 import { ServicesSection } from "@/features/services/services-section"
 
 const title = "Work with me"
@@ -10,6 +9,8 @@ const socialTitle = `${title} | ${siteConfig.name}`
 const description =
   "Independent engineering services from Dipto Karmakar. I modernize software, build products and MVPs, develop APIs and integrations, and work alongside B2B product teams."
 const url = new URL(servicesPath, siteConfig.siteUrl).href
+const email = siteConfig.contact.email.replace("mailto:", "")
+const projectEmail = `${siteConfig.contact.email}?subject=${encodeURIComponent("Engineering project inquiry")}`
 
 export const metadata: Metadata = {
   title,
@@ -50,7 +51,7 @@ export default function WorkWithMePage() {
             href="#inquiry"
             className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/85"
           >
-            Start a project inquiry
+            Discuss your project
             <ArrowDown aria-hidden="true" className="size-4" />
           </a>
         </div>
@@ -61,20 +62,20 @@ export default function WorkWithMePage() {
       <section
         id="inquiry"
         tabIndex={-1}
-        aria-labelledby="inquiry-title"
+        aria-labelledby="project-contact-title"
         className="scroll-mt-20 border-t border-border bg-card"
       >
         <div className="mx-auto grid max-w-6xl gap-6 px-6 py-12 md:grid-cols-2 md:py-16 lg:px-8">
           <div>
             <h2
-              id="inquiry-title"
+              id="project-contact-title"
               className="font-heading text-3xl font-semibold tracking-tight md:text-4xl"
             >
               Tell me about your project
             </h2>
             <p className="mt-4 max-w-md leading-relaxed text-muted-foreground">
-              Share the context that will help me understand the work. I review
-              inquiries personally and reply by email.
+              Share the context that will help me understand the work. I’ll
+              reply personally by email.
             </p>
             <h3 className="mt-7 font-semibold">
               What to include in your email
@@ -85,7 +86,21 @@ export default function WorkWithMePage() {
               <li>Your target timeline and any constraints I should know</li>
             </ul>
           </div>
-          <InquiryForm />
+          <div className="min-w-0 self-center rounded-lg border border-border bg-background p-6 sm:p-8">
+            <Mail aria-hidden="true" className="size-6 text-accent-cyan" />
+            <h3 className="mt-4 font-heading text-xl font-semibold tracking-tight">
+              Email me directly
+            </h3>
+            <a
+              href={projectEmail}
+              className="mt-5 inline-flex min-h-11 max-w-full items-center rounded-md bg-primary px-4 py-3 text-sm font-semibold break-all text-primary-foreground hover:bg-primary/85"
+            >
+              {email}
+            </a>
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+              You can also copy the address into your preferred email app.
+            </p>
+          </div>
         </div>
       </section>
     </main>

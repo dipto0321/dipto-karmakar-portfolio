@@ -4,7 +4,7 @@ module.exports = {
     collect: {
       startServerCommand: "pnpm start",
       startServerReadyPattern: "Ready in",
-      url: ["http://localhost:3000"],
+      url: ["http://localhost:3000", "http://localhost:3000/work-with-me"],
       numberOfRuns: 3,
     },
     assert: {

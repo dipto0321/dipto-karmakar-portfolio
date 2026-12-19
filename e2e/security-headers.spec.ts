@@ -21,5 +21,6 @@ test.describe("security headers", () => {
     expect(csp).toContain("object-src 'none'")
     expect(csp).toContain("base-uri 'self'")
     expect(csp).toContain("form-action 'self'")
+    expect(csp).not.toContain("challenges.cloudflare.com")
   })
 })
