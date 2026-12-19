@@ -126,3 +126,38 @@ supabase migration repair 20261214000001 --status reverted --remote=<staging-ref
 The isolated `tests/run_secure_inquiry_staging.sh` harness requires a local database named `portfolio_secure_inquiry_test`, rejects remote hosts and non-empty public schemas, creates only synthetic rows/roles, and tests the migration chain, grants, write RPCs, idempotency, rate limiting, expiry, data-preserving rollback refusal and empty rollback. It does not submit through production or send email.
 
 Do not apply either pending content/inquiry migrations to production or deploy as part of this increment. Production remains gated on explicit owner approval, verified backups/history, PostgreSQL 17 and hosted Supabase staging validation for both migrations, preview checks against migrated staging content, and the migration-before-build/prerender sequence.
+
+### Local owner inquiry inbox (02.2)
+
+The inbox is disabled unless all four `INQUIRY_ADMIN_*` settings in
+`.env.local.example` are present, the Supabase endpoint and application origin
+are loopback HTTP origins, and the application is outside Vercel. Use only a
+local isolated project with synthetic records. Bind the app to localhost
+(`pnpm dev --hostname localhost`). Hosted use requires separate release
+approval and a reviewed deployment/auth configuration.
+
+Apply the existing inquiry migrations first, then
+`20261219000001_private_inquiry_inbox.sql` in the isolated project.
+In local Supabase Auth, manually create the owner with a strong password,
+disable signup, anonymous sign-in and email/reset flows, and record the user's
+UUID. As the database owner, provision the same UUID:
+
+```sql
+insert into inquiry_admin.owner(user_id) values ('<local owner UUID>');
+```
+
+Set the four server-only environment values, restart the app and open
+`http://localhost:3000/admin/inquiries`. Sign in with the local owner's
+credentials. The access-only cookie expires at or before one hour. Each read
+verifies the user against Auth and the SQL RPC checks the provisioned UUID and
+live session; logout revokes the session. Filters are submitted in the request
+body, and manual email replies use a mailto link. Never use real lead records
+for these steps or log request bodies.
+
+Rollback: disable the local environment settings and restart the app, then
+apply `20261219000001_private_inquiry_inbox_rollback.sql` before any guard/base
+rollback. The rollback removes only the two read functions, owner mapping
+and private helper. It preserves inquiry records and existing controls.
+The local PostgreSQL harness simulates the Auth SQL contract; hosted PostgreSQL
+17 staging with actual signed sessions, signup settings, gateway roles,
+logout and expiration remains a separate release gate.

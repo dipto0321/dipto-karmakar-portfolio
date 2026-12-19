@@ -68,6 +68,10 @@ wait "$second" || grep -q INQUIRY_GLOBAL_LIMIT "$backup_directory/b.log"
 [[ "$(grep -h '^t$' "$backup_directory"/{a,b}.log | wc -l)" -eq 1 ]]
 psql -X -v ON_ERROR_STOP=1 "$database_url" \
   -f "$repository_root/supabase/operations/tests/client_inquiry_limits.sql" \
+  -f "$repository_root/supabase/operations/tests/inquiry_admin_auth_fixture.sql" \
+  -f "$repository_root/supabase/migrations/20261219000001_private_inquiry_inbox.sql" \
+  -f "$repository_root/supabase/operations/tests/inquiry_admin_security.sql" \
+  -f "$repository_root/supabase/operations/20261219000001_private_inquiry_inbox_rollback.sql" \
   -f "$repository_root/supabase/operations/20261217000001_inquiry_guards_rollback.sql"
 
 echo "Checking rollback preserves existing inquiries"

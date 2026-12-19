@@ -42,6 +42,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Inquiry tests
+        run: pnpm test:inquiry
+
       - name: Start synthetic CMS
         run: |
           node e2e/fixtures/cms.mjs &
@@ -83,6 +86,11 @@ jobs:
         run: pnpm build
 
       - name: Run Playwright tests
+        env:
+          INQUIRY_ADMIN_LOCAL_URL: http://127.0.0.1:55482
+          INQUIRY_ADMIN_LOCAL_PUBLIC_KEY: local-public-fixture
+          INQUIRY_ADMIN_OWNER_ID: 11111111-1111-4111-8111-111111111111
+          INQUIRY_ADMIN_LOCAL_ORIGIN: http://localhost:3000
         run: pnpm test:e2e
 
       - name: Upload Playwright report
